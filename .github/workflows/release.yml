@@ -63,6 +63,6 @@ jobs:
           tagName: v__VERSION__
           releaseName: "Ruleta Pro v__VERSION__"
           releaseBody: "Instaladores oficiales para Windows, macOS (Apple Silicon e Intel) y Linux."
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
