@@ -1,0 +1,22 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local distribution folder (generated locally)
+compartir/
+
+# Duplicate raw image folders & zips (already bundled in public/)
+/loteria/
+/Loteria_Biblica/
+*.zip
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log

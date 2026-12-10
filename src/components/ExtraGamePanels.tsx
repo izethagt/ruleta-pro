@@ -1,0 +1,642 @@
+import React, { useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Play,
+  Square,
+  Plus,
+  Shuffle,
+  Trophy,
+  Users,
+  RotateCcw,
+} from "lucide-react";
+import { AppState, TriviaQuestion, WordDropMedia } from "../types";
+
+interface ExtraPanelProps {
+  state: AppState;
+  onError: (msg: string) => void;
+}
+
+// ==================== TRIVIA PANEL ====================
+
+export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
+  const { trivia } = state;
+  const currentQ = trivia.questions[trivia.currentIndex];
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [qText, setQText] = useState("");
+  const [qCat, setQCat] = useState("Biblia");
+  const [qRef, setQRef] = useState("");
+  const [opts, setOpts] = useState<[string, string, string, string]>(["", "", "", ""]);
+  const [correctIdx, setCorrectIdx] = useState(0);
+
+  const adjustScore = (teamId: string, delta: number) => {
+    const next = trivia.teams.map((t) =>
+      t.id === teamId ? { ...t, score: t.score + delta } : t
+    );
+    void invoke("trivia_update_teams", { teams: next });
+  };
+
+  const resetScores = () => {
+    const next = trivia.teams.map((t) => ({ ...t, score: 0 }));
+    void invoke("trivia_update_teams", { teams: next });
+  };
+
+  const handleAddQuestion = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!qText.trim() || opts.some((o) => !o.trim())) return;
+    const question: TriviaQuestion = {
+      id: `custom-triv-${Date.now()}`,
+      category: qCat.trim() || "General",
+      question: qText.trim(),
+      options: [opts[0].trim(), opts[1].trim(), opts[2].trim(), opts[3].trim()],
+      correctIndex: correctIdx,
+      reference: qRef.trim(),
+    };
+    setQText("");
+    setQRef("");
+    setOpts(["", "", "", ""]);
+    setShowAddForm(false);
+    void invoke("trivia_add_question", { question });
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Navigation & Reveal */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() =>
+              void invoke("trivia_set_question", {
+                index: Math.max(0, trivia.currentIndex - 1),
+                revealAnswer: false,
+              })
+            }
+            disabled={trivia.currentIndex === 0}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Anterior
+          </button>
+
+          <button
+            onClick={() =>
+              void invoke("trivia_set_question", {
+                index: trivia.currentIndex,
+                revealAnswer: !trivia.revealAnswer,
+              })
+            }
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+              trivia.revealAnswer
+                ? "bg-amber-500 text-slate-950"
+                : "bg-emerald-600 text-white hover:bg-emerald-500"
+            }`}
+          >
+            {trivia.revealAnswer ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {trivia.revealAnswer ? "Ocultar Respuesta" : "Revelar Respuesta"}
+          </button>
+
+          <button
+            onClick={() =>
+              void invoke("trivia_set_question", {
+                index: Math.min(trivia.questions.length - 1, trivia.currentIndex + 1),
+                revealAnswer: false,
+              })
+            }
+            disabled={trivia.currentIndex >= trivia.questions.length - 1}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+          >
+            Siguiente
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Timer */}
+        <div className="flex items-center gap-1.5">
+          <select
+            value={trivia.timerSeconds}
+            onChange={(e) =>
+              void invoke("trivia_toggle_timer", {
+                running: false,
+                timerSeconds: Number(e.target.value),
+              })
+            }
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white"
+          >
+            <option value={15}>15 s</option>
+            <option value={25}>25 s</option>
+            <option value={40}>40 s</option>
+            <option value={60}>60 s</option>
+          </select>
+          <button
+            onClick={() =>
+              void invoke("trivia_toggle_timer", {
+                running: !trivia.timerRunning,
+                timerSeconds: trivia.timerSeconds,
+              })
+            }
+            className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold ${
+              trivia.timerRunning
+                ? "bg-rose-600 text-white"
+                : "bg-indigo-600 text-white hover:bg-indigo-500"
+            }`}
+          >
+            {trivia.timerRunning ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            {trivia.timerRunning ? "Detener Reloj" : "Iniciar Reloj"}
+          </button>
+        </div>
+      </div>
+
+      {/* Private Correct Answer Hint for Presenter */}
+      {currentQ && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-3.5 py-2.5 text-xs">
+          <span className="font-semibold text-emerald-300">Respuesta correcta (solo operador): </span>
+          <span className="font-bold text-white">
+            {["A", "B", "C", "D"][currentQ.correctIndex]} — {currentQ.options[currentQ.correctIndex]}
+          </span>
+          {currentQ.reference && (
+            <span className="ml-2 text-amber-300">({currentQ.reference})</span>
+          )}
+        </div>
+      )}
+
+      {/* Team Score Controls */}
+      <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-slate-300">Marcador de Equipos</span>
+          <button
+            onClick={resetScores}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-400 hover:underline"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Reiniciar puntos
+          </button>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {trivia.teams.map((team) => (
+            <div
+              key={team.id}
+              className="flex flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 p-2.5"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-white">{team.name}</span>
+                <span className="font-black text-amber-300">{team.score}</span>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => adjustScore(team.id, 100)}
+                  className="flex-1 rounded bg-emerald-600/30 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-600/50"
+                >
+                  +100
+                </button>
+                <button
+                  onClick={() => adjustScore(team.id, 50)}
+                  className="flex-1 rounded bg-sky-600/30 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-600/50"
+                >
+                  +50
+                </button>
+                <button
+                  onClick={() => adjustScore(team.id, -50)}
+                  className="flex-1 rounded bg-rose-600/30 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-600/50"
+                >
+                  -50
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Add Custom Question */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+        <button
+          onClick={() => setShowAddForm((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300 hover:text-indigo-200"
+        >
+          <Plus className="h-4 w-4" />
+          {showAddForm ? "Ocultar formulario" : "Agregar pregunta personalizada"}
+        </button>
+
+        {showAddForm && (
+          <form onSubmit={handleAddQuestion} className="mt-3 space-y-2">
+            <input
+              type="text"
+              value={qText}
+              onChange={(e) => setQText(e.target.value)}
+              placeholder="Escribe la pregunta..."
+              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={qCat}
+                onChange={(e) => setQCat(e.target.value)}
+                placeholder="Categoría"
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+              />
+              <input
+                type="text"
+                value={qRef}
+                onChange={(e) => setQRef(e.target.value)}
+                placeholder="Cita bíblica (opcional)"
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {opts.map((val, idx) => (
+                <div key={idx} className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="correctOpt"
+                    checked={correctIdx === idx}
+                    onChange={() => setCorrectIdx(idx)}
+                    title="Marcar como correcta"
+                  />
+                  <input
+                    type="text"
+                    value={val}
+                    onChange={(e) => {
+                      const next: [string, string, string, string] = [...opts] as [
+                        string,
+                        string,
+                        string,
+                        string,
+                      ];
+                      next[idx] = e.target.value;
+                      setOpts(next);
+                    }}
+                    placeholder={`Opción ${["A", "B", "C", "D"][idx]}`}
+                    className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  />
+                </div>
+              ))}
+            </div>
+            <button
+              type="submit"
+              className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+            >
+              Guardar Pregunta
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ==================== ¡AGUAS! / PASTELAZO PANEL ====================
+
+const ALPHABET = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+
+function normChar(ch: string): string {
+  return ch
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+}
+
+export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
+  const { wordDrop } = state;
+  const [customWord, setCustomWord] = useState(wordDrop.word);
+  const [customHint, setCustomHint] = useState(wordDrop.hint);
+
+  const guessedSet = new Set(wordDrop.guessedLetters.map((l) => normChar(l)));
+  const wordChars = new Set(wordDrop.word.split("").map((c) => normChar(c)));
+
+  const applySetup = (
+    style = wordDrop.style,
+    word = wordDrop.word,
+    hint = wordDrop.hint,
+    maxErrors = wordDrop.maxErrors
+  ) => {
+    void invoke("word_drop_setup", { style, word, hint, maxErrors });
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Style & Random Word */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: "water", label: "Globo de Agua" },
+              { id: "flour", label: "Globo de Harina" },
+              { id: "pie", label: "¡Pastelazo!" },
+            ] as const
+          ).map((s) => (
+            <button
+              key={s.id}
+              onClick={() => applySetup(s.id, wordDrop.word, wordDrop.hint, wordDrop.maxErrors)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                wordDrop.style === s.id
+                  ? "bg-indigo-600 text-white"
+                  : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <select
+            value={wordDrop.maxErrors}
+            onChange={(e) =>
+              applySetup(wordDrop.style, wordDrop.word, wordDrop.hint, Number(e.target.value))
+            }
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white"
+          >
+            <option value={5}>5 cuerdas</option>
+            <option value={6}>6 cuerdas</option>
+            <option value={7}>7 cuerdas</option>
+            <option value={8}>8 cuerdas</option>
+          </select>
+
+          <button
+            onClick={() => void invoke("word_drop_random")}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+            Palabra Aleatoria
+          </button>
+        </div>
+      </div>
+
+      {/* Custom Word & Hint */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!customWord.trim()) return;
+          applySetup(wordDrop.style, customWord, customHint, wordDrop.maxErrors);
+        }}
+        className="flex flex-wrap gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3"
+      >
+        <input
+          type="text"
+          value={customWord}
+          onChange={(e) => setCustomWord(e.target.value)}
+          placeholder="Palabra o frase secreta..."
+          className="min-w-[160px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold uppercase text-white"
+        />
+        <input
+          type="text"
+          value={customHint}
+          onChange={(e) => setCustomHint(e.target.value)}
+          placeholder="Pista opcional..."
+          className="min-w-[140px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
+        />
+        <button
+          type="submit"
+          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+        >
+          Usar Palabra
+        </button>
+      </form>
+
+      {/* Interactive Keyboard */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-slate-300">
+            Teclado para marcar letras ({wordDrop.word})
+          </span>
+          <button
+            onClick={() => applySetup(wordDrop.style, wordDrop.word, wordDrop.hint, wordDrop.maxErrors)}
+            className="text-[11px] font-semibold text-amber-300 hover:underline"
+          >
+            Reiniciar misma palabra
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {ALPHABET.map((letter) => {
+            const used = guessedSet.has(letter);
+            const isHit = used && wordChars.has(letter);
+            const isMiss = used && !wordChars.has(letter);
+            return (
+              <button
+                key={letter}
+                type="button"
+                disabled={used}
+                onClick={() => void invoke("word_drop_guess", { letter })}
+                className={`h-9 w-9 rounded-lg text-xs font-black transition ${
+                  isHit
+                    ? "bg-emerald-600 text-white"
+                    : isMiss
+                    ? "bg-rose-600/35 text-rose-300 line-through"
+                    : "border border-slate-700 bg-slate-800 text-slate-100 hover:bg-indigo-600"
+                }`}
+              >
+                {letter}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Custom Gemini / Veo Image or Video Upload per State */}
+      <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+        <div>
+          <p className="text-xs font-semibold text-white">
+            Imágenes o Videos personalizados (ej. generados con Gemini / Veo)
+          </p>
+          <p className="text-[11px] text-slate-400">
+            Sube PNG, GIF o MP4 para cada estado; si alguno queda vacío se usa la animación 60 FPS incluida
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {(
+            [
+              { key: "waiting", label: "Esperando" },
+              { key: "water", label: "Globo de Agua" },
+              { key: "flour", label: "Globo de Harina" },
+              { key: "pie", label: "¡Pastelazo!" },
+              { key: "victory", label: "Victoria" },
+            ] as { key: keyof WordDropMedia; label: string }[]
+          ).map((slot) => {
+            const hasMedia = Boolean(wordDrop.media?.[slot.key]);
+            return (
+              <div
+                key={slot.key}
+                className="flex items-center justify-between gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-2 text-[11px]"
+              >
+                <label className="flex-1 cursor-pointer truncate font-semibold text-slate-200 hover:text-indigo-300">
+                  {hasMedia ? `✓ ${slot.label}` : `+ ${slot.label}`}
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const nextMedia: WordDropMedia = {
+                          ...(wordDrop.media ?? {}),
+                          [slot.key]: String(reader.result),
+                        };
+                        void invoke("word_drop_set_media", { media: nextMedia });
+                      };
+                      reader.readAsDataURL(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {hasMedia && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextMedia: WordDropMedia = {
+                        ...(wordDrop.media ?? {}),
+                        [slot.key]: null,
+                      };
+                      void invoke("word_drop_set_media", { media: nextMedia });
+                    }}
+                    className="text-[10px] text-rose-400 hover:underline"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== EQUIPOS Y TORNEO PANEL ====================
+
+export const BracketControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }) => {
+  const { bracket } = state;
+  const [teamCount, setTeamCount] = useState(bracket.teamCount || 2);
+
+  return (
+    <div className="space-y-4">
+      {/* Generate Teams or Tournament */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+          <p className="text-xs font-semibold text-white">1. Armar Equipos Aleatorios</p>
+          <p className="text-[11px] text-slate-400">
+            Usa los participantes activos de la pestaña Participantes
+          </p>
+          <div className="flex items-center gap-2 pt-1">
+            <select
+              value={teamCount}
+              onChange={(e) => setTeamCount(Number(e.target.value))}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+            >
+              {[2, 3, 4, 5, 6, 8].map((n) => (
+                <option key={n} value={n}>
+                  {n} equipos
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() =>
+                void invoke("bracket_generate_teams", { teamCount }).catch((e) =>
+                  onError(String(e))
+                )
+              }
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+            >
+              <Users className="h-3.5 w-3.5" />
+              Armar Equipos
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+          <p className="text-xs font-semibold text-white">2. Generar Llave de Torneo</p>
+          <p className="text-[11px] text-slate-400">
+            Eliminación directa proyectada en pantalla grande
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              onClick={() =>
+                void invoke("bracket_generate_tournament", { useTeams: false }).catch((e) =>
+                  onError(String(e))
+                )
+              }
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              Con Participantes
+            </button>
+            <button
+              onClick={() =>
+                void invoke("bracket_generate_tournament", { useTeams: true }).catch((e) =>
+                  onError(String(e))
+                )
+              }
+              disabled={bracket.teams.length < 2}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+            >
+              Con Equipos
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Advance Match Winners */}
+      {bracket.viewMode === "tournament" && bracket.matches.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
+          <p className="text-xs font-semibold text-slate-300">
+            Haz clic en el ganador de cada cruce para avanzarlo de ronda:
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {bracket.matches
+              .filter((m) => m.teamA && m.teamB)
+              .map((m) => (
+                <div
+                  key={m.id}
+                  className="flex flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 p-2.5 text-xs"
+                >
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">
+                    {m.roundIndex === bracket.totalRounds - 1
+                      ? "Final"
+                      : `Ronda ${m.roundIndex + 1} · Cruce ${m.matchIndex + 1}`}
+                  </span>
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() =>
+                        void invoke("bracket_advance_winner", {
+                          roundIndex: m.roundIndex,
+                          matchIndex: m.matchIndex,
+                          winner: m.teamA!,
+                        })
+                      }
+                      className={`flex-1 truncate rounded-lg px-2 py-1.5 font-semibold transition ${
+                        m.winner === m.teamA
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-800 text-slate-200 hover:bg-indigo-600"
+                      }`}
+                    >
+                      {m.teamA}
+                    </button>
+                    <button
+                      onClick={() =>
+                        void invoke("bracket_advance_winner", {
+                          roundIndex: m.roundIndex,
+                          matchIndex: m.matchIndex,
+                          winner: m.teamB!,
+                        })
+                      }
+                      className={`flex-1 truncate rounded-lg px-2 py-1.5 font-semibold transition ${
+                        m.winner === m.teamB
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-800 text-slate-200 hover:bg-indigo-600"
+                      }`}
+                    >
+                      {m.teamB}
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
