@@ -461,7 +461,7 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
     water: "/word_drop/water.mp4",
     flour: "/word_drop/flour.mp4",
     pie: "/word_drop/pie.mp4",
-    victory: "/word_drop/victory.jpg",
+    victory: "/word_drop/victory.mp4",
   };
 
   const customMediaUrl = (() => {
