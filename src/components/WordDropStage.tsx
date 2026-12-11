@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { WordDropState } from "../types";
 import { playBallDropSound, playTickSound, playWinnerFanfare } from "../utils/audio";
+import { assetUrl } from "../utils/platform";
 
 interface WordDropStageProps {
   wordDrop: WordDropState;
@@ -457,11 +458,11 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
     style === "pie" ? "¡PASTELAZO!" : style === "flour" ? "¡HARINAZO!" : "¡EMPAPADO!";
 
   const DEFAULT_WORD_DROP_MEDIA = {
-    waiting: "/word_drop/waiting.mp4",
-    water: "/word_drop/water.mp4",
-    flour: "/word_drop/flour.mp4",
-    pie: "/word_drop/pie.mp4",
-    victory: "/word_drop/victory.mp4",
+    waiting: assetUrl("/word_drop/waiting.mp4"),
+    water: assetUrl("/word_drop/water.mp4"),
+    flour: assetUrl("/word_drop/flour.mp4"),
+    pie: assetUrl("/word_drop/pie.mp4"),
+    victory: assetUrl("/word_drop/victory.mp4"),
   };
 
   const customMediaUrl = (() => {

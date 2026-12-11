@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Sparkles } from "lucide-react";
 import { LoteriaCard, LoteriaState, LoteriaVerseStyle } from "../types";
 import { playBallDropSound, speakAnnouncement } from "../utils/audio";
+import { assetUrl } from "../utils/platform";
 
 const DEFAULT_LOTERIA_IMAGES: Record<number, string> = {
   1: "/loteria/01_El_Gallo.png",
@@ -120,10 +121,12 @@ const DEFAULT_BIBLICAL_IMAGES: Record<number, string> = {
 export function getLoteriaCardImage(card: LoteriaCard): string | null {
   if (card.imageData) return card.imageData;
   if (card.id.startsWith("bib-")) {
-    return DEFAULT_BIBLICAL_IMAGES[card.number] ?? null;
+    const raw = DEFAULT_BIBLICAL_IMAGES[card.number];
+    return raw ? assetUrl(raw) : null;
   }
   if (card.id.startsWith("lot-")) {
-    return DEFAULT_LOTERIA_IMAGES[card.number] ?? null;
+    const raw = DEFAULT_LOTERIA_IMAGES[card.number];
+    return raw ? assetUrl(raw) : null;
   }
   return null;
 }

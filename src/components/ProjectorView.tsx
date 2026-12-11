@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invokeBackend as invoke, isTauriRuntime } from "../utils/platform";
 import { Maximize2, Minimize2, Sparkles, X } from "lucide-react";
 import { AppState } from "../types";
 import { RouletteWheel } from "./RouletteWheel";
@@ -65,6 +65,9 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({ state }) => {
 
   const handleClose = async () => {
     await invoke("close_projector");
+    if (!isTauriRuntime()) {
+      window.close();
+    }
   };
 
   const handleSpinComplete = (spinId: number) => {

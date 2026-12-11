@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invokeBackend as invoke } from "../utils/platform";
 import {
   Monitor,
   Play,
