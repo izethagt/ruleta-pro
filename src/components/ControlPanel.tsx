@@ -31,6 +31,7 @@ import {
   HelpCircle,
   Droplets,
   GitBranch,
+  Heart,
 } from "lucide-react";
 import {
   AppState,
@@ -61,6 +62,7 @@ import {
   BracketControlPanel,
 } from "./ExtraGamePanels";
 import { WinnerModal } from "./WinnerModal";
+import { AboutModal } from "./AboutModal";
 import { playTickSound, playWinnerFanfare } from "../utils/audio";
 
 interface ControlPanelProps {
@@ -88,6 +90,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
   const [bulkText, setBulkText] = useState("");
   const [newEntryName, setNewEntryName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showAbout, setShowAbout] = useState(false);
 
   const angleRef = useRef<number>(spin.currentAngle);
   const lastModalSpinIdRef = useRef<number>(0);
@@ -523,6 +526,16 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           >
             {curtainMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             {curtainMode ? "Cortina ACTIVA [B]" : "Modo Cortina [B]"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowAbout(true)}
+            title="Acerca de Ruleta Pro"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20"
+          >
+            <Heart className="h-3.5 w-3.5 text-rose-400" />
+            Acerca de
           </button>
 
           {(settings.drawMode === "wheel" || settings.drawMode === "tombola") &&
@@ -1734,6 +1747,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           onDismiss={handleDismissWinner}
         />
       )}
+
+      {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
+
+      <footer className="border-t border-slate-800/80 bg-slate-950/80 px-5 py-2 text-center text-[11px] text-slate-400">
+        «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el Señor...» —{" "}
+        <span className="font-semibold text-slate-300">Mt. 10:8 | Col. 3:23 (NTV)</span>
+        <span className="mx-2 text-slate-600">•</span>
+        <button
+          type="button"
+          onClick={() => setShowAbout(true)}
+          className="font-semibold text-rose-300 hover:underline"
+        >
+          Hecho por JVillatoro
+        </button>
+      </footer>
     </div>
   );
 };

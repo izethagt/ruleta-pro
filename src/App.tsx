@@ -58,8 +58,12 @@ export function App() {
 
   if (!state) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
-        Cargando Ruleta Pro...
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-slate-950 px-6 text-center text-slate-400">
+        <div className="text-sm font-semibold text-slate-200">Cargando Ruleta Pro...</div>
+        <p className="max-w-md text-xs italic text-slate-400">
+          «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el Señor...» —{" "}
+          <span className="font-semibold not-italic text-amber-300">Mt. 10:8 | Col. 3:23 (NTV)</span>
+        </p>
       </div>
     );
   }

@@ -10,6 +10,9 @@ import {
   Gamepad2,
   CheckCircle2,
   ExternalLink,
+  Heart,
+  Mail,
+  MessageSquarePlus,
 } from "lucide-react";
 
 interface ReleaseAsset {
@@ -147,16 +150,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
             <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
               Ruleta Pro
             </h1>
-            <p className="mt-4 max-w-2xl text-lg text-slate-300 sm:text-xl">
-              Suite interactiva de sorteos, Lotería Bíblica, Bingo, Trivia y ¡Aguas!/Pastelazo
-              con pantalla de proyector en vivo.
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              Herramienta gratuita de rifas, tómbolas, sorteos y lotería diseñada especialmente
+              para iglesias, grupos juveniles y eventos congregacionales. Desarrollada con
+              excelencia y sin fines de lucro bajo el principio: «¡Den tan gratuitamente como
+              han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el
+              Señor y no para la gente» (Mateo 10:8; Colosenses 3:23 NTV).
             </p>
 
             <blockquote className="mt-6 max-w-xl rounded-xl border border-slate-800 bg-slate-900/60 px-5 py-3 text-sm italic text-slate-300">
-              “El corazón alegre constituye buen remedio...” —{" "}
-              <span className="font-semibold not-italic text-amber-300">
-                Proverbios 17:22 (RVR1960)
-              </span>
+              “Hecho para servir, gratuito para bendecir.”
             </blockquote>
 
             {/* Primary CTAs */}
@@ -333,8 +336,52 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
             </div>
           </div>
 
+          {/* About / Contact */}
+          <div className="mt-12 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 text-center md:p-8">
+            <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
+              <Heart className="h-6 w-6 fill-rose-400/30" />
+            </div>
+            <h3 className="text-xl font-bold text-amber-300">
+              Hecho para servir, gratuito para bendecir.
+            </h3>
+            <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
+              Esta herramienta ha sido creada y distribuida libremente para apoyar las
+              actividades y convivencia de nuestras iglesias y congregaciones.
+            </p>
+            <blockquote className="mx-auto mt-4 max-w-xl rounded-xl border border-indigo-500/25 bg-indigo-950/30 px-4 py-3 text-sm italic text-slate-200">
+              «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que
+              hagan, como si fuera para el Señor y no para la gente.»
+              <footer className="mt-1 text-xs font-semibold not-italic text-amber-300">
+                — Mateo 10:8; Colosenses 3:23 (NTV)
+              </footer>
+            </blockquote>
+            <p className="mx-auto mt-4 max-w-xl text-xs text-slate-400">
+              ¿Tienes comentarios, sugerencias o quieres contarnos cómo la están usando en tu
+              iglesia? Escríbenos con confianza.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="mailto:juenvigu@gmail.com?subject=Ruleta%20Pro%20-%20Comentarios%20%2F%20Sugerencias"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500"
+              >
+                <Mail className="h-4 w-4" />
+                juenvigu@gmail.com
+              </a>
+              <a
+                href="https://github.com/izethagt/ruleta-pro/issues"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-100 hover:bg-slate-700"
+              >
+                <MessageSquarePlus className="h-4 w-4" />
+                GitHub Issues
+              </a>
+            </div>
+            <p className="mt-4 text-xs text-slate-500">Desarrollado por JVillatoro</p>
+          </div>
+
           <p className="mt-8 text-center text-xs text-slate-500">
-            “Y todo lo que hagáis, hacedlo de corazón, como para el Señor y no para los hombres.” — Colosenses 3:23
+            «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el Señor...» — Mt. 10:8 | Col. 3:23 (NTV)
           </p>
         </div>
       </section>
