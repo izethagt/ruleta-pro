@@ -39,7 +39,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
             <div>
               <h2 className="text-lg font-extrabold text-white">Ruleta Pro</h2>
               <p className="text-xs font-medium text-emerald-400">
-                100% Gratuito • v0.1.1 • por JVillatoro
+                100% Gratuito • v0.1.2 • por JVillatoro
               </p>
             </div>
           </div>

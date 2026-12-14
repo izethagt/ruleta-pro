@@ -144,7 +144,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-xs font-semibold text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" />
               100% Gratuito para Iglesias, Ministerios y Equipos •{" "}
-              {release?.tag_name || "v0.1.1"}
+              {release?.tag_name || "v0.1.2"}
             </span>
 
             <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
