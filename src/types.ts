@@ -236,6 +236,7 @@ export interface WordDropState {
   style: "water" | "flour" | "pie";
   word: string;
   hint: string;
+  showHint?: boolean;
   maxErrors: number;
   guessedLetters: string[];
   bank: WordDropEntry[];

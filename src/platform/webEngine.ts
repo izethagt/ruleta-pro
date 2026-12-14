@@ -254,6 +254,7 @@ function createDefaultState(): AppState {
     style: "water",
     word: "ARCA DE NOE",
     hint: "Embarcación construida por fe (Génesis 6)",
+    showHint: true,
     maxErrors: 6,
     guessedLetters: [],
     bank: defaultWordDropBank(),
@@ -1020,6 +1021,22 @@ export async function handleWebCommand<T>(
       }
       return saveAndBroadcast(s) as T;
 
+    case "trivia_import_questions": {
+      const incoming = (args.questions as TriviaQuestion[]) || [];
+      if (incoming.length === 0) {
+        throw new Error("No hay preguntas válidas para importar.");
+      }
+      if (Boolean(args.replace)) {
+        s.trivia.questions = incoming;
+        s.trivia.currentIndex = 0;
+      } else {
+        s.trivia.questions.push(...incoming);
+      }
+      s.trivia.revealAnswer = false;
+      s.trivia.timerRunning = false;
+      return saveAndBroadcast(s) as T;
+    }
+
     // ======================== WORD DROP ========================
     case "word_drop_setup": {
       const style = String(args.style || "water");
@@ -1057,6 +1074,37 @@ export async function handleWebCommand<T>(
     case "word_drop_set_media":
       s.wordDrop.media = (args.media as WordDropMedia) || {};
       return saveAndBroadcast(s) as T;
+
+    case "word_drop_set_show_hint":
+      s.wordDrop.showHint = Boolean(args.showHint);
+      return saveAndBroadcast(s) as T;
+
+    case "word_drop_import_bank": {
+      const raw = (args.entries as WordDropEntry[]) || [];
+      const cleaned = raw
+        .map((e) => ({
+          word: String(e.word || "").trim().toUpperCase(),
+          hint: String(e.hint || "").trim(),
+        }))
+        .filter((e) => e.word.length > 0);
+      if (cleaned.length === 0) {
+        throw new Error("No hay palabras válidas para importar.");
+      }
+      if (Boolean(args.replace)) {
+        s.wordDrop.bank = cleaned;
+        s.wordDrop.word = cleaned[0].word;
+        s.wordDrop.hint = cleaned[0].hint;
+        s.wordDrop.guessedLetters = [];
+      } else {
+        for (const item of cleaned) {
+          const exists = s.wordDrop.bank.some(
+            (b) => b.word.toLowerCase() === item.word.toLowerCase(),
+          );
+          if (!exists) s.wordDrop.bank.push(item);
+        }
+      }
+      return saveAndBroadcast(s) as T;
+    }
 
     // ======================== BRACKET & TEAMS ========================
     case "bracket_generate_teams": {

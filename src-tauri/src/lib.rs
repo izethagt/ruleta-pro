@@ -4,7 +4,7 @@ use games::{
     default_biblical_loteria_deck, default_mexican_loteria_deck,
     generate_secret_santa_assignments, BingoState, BracketState, LoteriaCard, LoteriaState,
     RaffleState, SecretSantaParticipant, SecretSantaState, TriviaQuestion, TriviaState,
-    TriviaTeam, WordDropMedia, WordDropState,
+    TriviaTeam, WordDropEntry, WordDropMedia, WordDropState,
 };
 use rand::seq::SliceRandom;
 use rand::Rng;
@@ -1323,6 +1323,33 @@ fn trivia_add_question(
     Ok(snapshot)
 }
 
+#[tauri::command]
+fn trivia_import_questions(
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<AppState>>,
+    questions: Vec<TriviaQuestion>,
+    replace: bool,
+) -> Result<AppState, String> {
+    if questions.is_empty() {
+        return Err("No hay preguntas válidas para importar.".to_string());
+    }
+    let snapshot = {
+        let mut data = state.lock().map_err(|e| e.to_string())?;
+        if replace {
+            data.trivia.questions = questions;
+            data.trivia.current_index = 0;
+        } else {
+            data.trivia.questions.extend(questions);
+        }
+        data.trivia.reveal_answer = false;
+        data.trivia.timer_running = false;
+        save_persisted_state(&app, &data);
+        data.clone()
+    };
+    broadcast_state(&app, &snapshot);
+    Ok(snapshot)
+}
+
 // ======================== WORD DROP (¡AGUAS! / PASTELAZO) COMMANDS ========================
 
 #[tauri::command]
@@ -1403,6 +1430,74 @@ fn word_drop_set_media(
     let snapshot = {
         let mut data = state.lock().map_err(|e| e.to_string())?;
         data.word_drop.media = media;
+        save_persisted_state(&app, &data);
+        data.clone()
+    };
+    broadcast_state(&app, &snapshot);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+fn word_drop_set_show_hint(
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<AppState>>,
+    show_hint: bool,
+) -> Result<AppState, String> {
+    let snapshot = {
+        let mut data = state.lock().map_err(|e| e.to_string())?;
+        data.word_drop.show_hint = show_hint;
+        save_persisted_state(&app, &data);
+        data.clone()
+    };
+    broadcast_state(&app, &snapshot);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+fn word_drop_import_bank(
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<AppState>>,
+    entries: Vec<WordDropEntry>,
+    replace: bool,
+) -> Result<AppState, String> {
+    let cleaned: Vec<WordDropEntry> = entries
+        .into_iter()
+        .filter_map(|e| {
+            let w = e.word.trim().to_uppercase();
+            if w.is_empty() {
+                None
+            } else {
+                Some(WordDropEntry {
+                    word: w,
+                    hint: e.hint.trim().to_string(),
+                })
+            }
+        })
+        .collect();
+    if cleaned.is_empty() {
+        return Err("No hay palabras válidas para importar.".to_string());
+    }
+    let snapshot = {
+        let mut data = state.lock().map_err(|e| e.to_string())?;
+        if replace {
+            data.word_drop.bank = cleaned;
+            if let Some(first) = data.word_drop.bank.first().cloned() {
+                data.word_drop.word = first.word;
+                data.word_drop.hint = first.hint;
+                data.word_drop.guessed_letters.clear();
+            }
+        } else {
+            for item in cleaned {
+                let exists = data
+                    .word_drop
+                    .bank
+                    .iter()
+                    .any(|b| b.word.eq_ignore_ascii_case(&item.word));
+                if !exists {
+                    data.word_drop.bank.push(item);
+                }
+            }
+        }
         save_persisted_state(&app, &data);
         data.clone()
     };
@@ -1539,10 +1634,13 @@ pub fn run() {
             trivia_toggle_timer,
             trivia_update_teams,
             trivia_add_question,
+            trivia_import_questions,
             word_drop_setup,
             word_drop_random,
             word_drop_guess,
             word_drop_set_media,
+            word_drop_set_show_hint,
+            word_drop_import_bank,
             bracket_generate_teams,
             bracket_generate_tournament,
             bracket_advance_winner,

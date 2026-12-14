@@ -12,8 +12,25 @@ import {
   Trophy,
   Users,
   RotateCcw,
+  Upload,
+  Download,
+  Copy,
+  Check,
+  X,
+  FileSpreadsheet,
 } from "lucide-react";
 import { AppState, TriviaQuestion, WordDropMedia } from "../types";
+import {
+  TRIVIA_AI_PROMPT,
+  WORD_DROP_AI_PROMPT,
+  downloadTriviaTemplateXls,
+  downloadWordDropTemplateXls,
+  exportTriviaXls,
+  exportWordDropXls,
+  parseTriviaText,
+  parseWordDropText,
+  readBatchFileAsText,
+} from "../utils/batchImport";
 
 interface ExtraPanelProps {
   state: AppState;
@@ -22,15 +39,60 @@ interface ExtraPanelProps {
 
 // ==================== TRIVIA PANEL ====================
 
-export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
+export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }) => {
   const { trivia } = state;
   const currentQ = trivia.questions[trivia.currentIndex];
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showBatchModal, setShowBatchModal] = useState(false);
+  const [batchText, setBatchText] = useState("");
+  const [batchReplace, setBatchReplace] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [qText, setQText] = useState("");
   const [qCat, setQCat] = useState("Biblia");
   const [qRef, setQRef] = useState("");
   const [opts, setOpts] = useState<[string, string, string, string]>(["", "", "", ""]);
   const [correctIdx, setCorrectIdx] = useState(0);
+
+  const parsedTrivia = parseTriviaText(batchText);
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(TRIVIA_AI_PROMPT);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    } catch {
+      onError("No se pudo copiar el prompt al portapapeles.");
+    }
+  };
+
+  const handleBatchFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const content = await readBatchFileAsText(file);
+      setBatchText(content);
+    } catch {
+      onError("No se pudo leer el archivo seleccionado.");
+    }
+    e.target.value = "";
+  };
+
+  const handleConfirmBatchImport = async () => {
+    if (parsedTrivia.valid.length === 0) {
+      onError("No hay preguntas válidas para importar.");
+      return;
+    }
+    try {
+      await invoke("trivia_import_questions", {
+        questions: parsedTrivia.valid,
+        replace: batchReplace,
+      });
+      setBatchText("");
+      setShowBatchModal(false);
+    } catch (err) {
+      onError(String(err));
+    }
+  };
 
   const adjustScore = (teamId: string, delta: number) => {
     const next = trivia.teams.map((t) =>
@@ -209,15 +271,40 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
         </div>
       </div>
 
-      {/* Add Custom Question */}
+      {/* Add Custom Question & Batch Import */}
       <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-        <button
-          onClick={() => setShowAddForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300 hover:text-indigo-200"
-        >
-          <Plus className="h-4 w-4" />
-          {showAddForm ? "Ocultar formulario" : "Agregar pregunta personalizada"}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            onClick={() => setShowAddForm((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-300 hover:text-indigo-200"
+          >
+            <Plus className="h-4 w-4" />
+            {showAddForm ? "Ocultar formulario" : "Agregar pregunta"}
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-slate-400">
+              Banco: <strong className="text-slate-200">{trivia.questions.length}</strong> preguntas
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowBatchModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-600/30"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Importar por lotes
+            </button>
+            <button
+              type="button"
+              onClick={() => exportTriviaXls(trivia.questions)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
+              title="Descargar banco actual en Excel (.xls)"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Exportar .xls
+            </button>
+          </div>
+        </div>
 
         {showAddForm && (
           <form onSubmit={handleAddQuestion} className="mt-3 space-y-2">
@@ -282,6 +369,119 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
           </form>
         )}
       </div>
+
+      {/* Trivia Batch Import Modal */}
+      {showBatchModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  Importar preguntas de Trivia por lotes
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Pega líneas separadas por <code>|</code> (o tabulación desde Excel) o sube un archivo <code>.xls</code>, <code>.xlsx</code>, <code>.csv</code> o <code>.txt</code>.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowBatchModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => downloadTriviaTemplateXls()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/25"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Descargar plantilla (.xls)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleCopyPrompt()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/25"
+              >
+                {copiedPrompt ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copiedPrompt ? "¡Prompt copiado!" : "Copiar prompt para IA"}
+              </button>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                <Upload className="h-4 w-4" />
+                Subir archivo (.xls/.xlsx/.csv)
+                <input
+                  type="file"
+                  accept=".xls,.xlsx,.csv,.tsv,.txt"
+                  className="hidden"
+                  onChange={(e) => void handleBatchFile(e)}
+                />
+              </label>
+            </div>
+
+            <textarea
+              value={batchText}
+              onChange={(e) => setBatchText(e.target.value)}
+              rows={7}
+              placeholder="Categoría | Pregunta | Opción A | Opción B | Opción C | Opción D | Correcta (A-D) | Referencia&#10;Antiguo Testamento | ¿Quién construyó el arca? | Moisés | Noé | Abraham | David | B | Génesis 6:14"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="font-semibold text-emerald-400">
+                  ✓ {parsedTrivia.valid.length} válidas
+                </span>
+                {parsedTrivia.errors.length > 0 && (
+                  <span className="font-semibold text-rose-400">
+                    ⚠ {parsedTrivia.errors.length} con error
+                  </span>
+                )}
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={batchReplace}
+                  onChange={(e) => setBatchReplace(e.target.checked)}
+                />
+                Reemplazar banco actual (si no, se agregan)
+              </label>
+            </div>
+
+            {parsedTrivia.errors.length > 0 && (
+              <div className="max-h-24 overflow-y-auto rounded-lg border border-rose-500/30 bg-rose-950/30 p-2 text-[11px] text-rose-300">
+                {parsedTrivia.errors.slice(0, 5).map((err, i) => (
+                  <div key={i}>{err}</div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowBatchModal(false)}
+                className="rounded-lg border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={parsedTrivia.valid.length === 0}
+                onClick={() => void handleConfirmBatchImport()}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-40"
+              >
+                {batchReplace
+                  ? `Reemplazar con ${parsedTrivia.valid.length} preguntas`
+                  : `Agregar ${parsedTrivia.valid.length} preguntas`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -297,10 +497,17 @@ function normChar(ch: string): string {
     .toUpperCase();
 }
 
-export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
+export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }) => {
   const { wordDrop } = state;
   const [customWord, setCustomWord] = useState(wordDrop.word);
   const [customHint, setCustomHint] = useState(wordDrop.hint);
+  const [showBatchModal, setShowBatchModal] = useState(false);
+  const [batchText, setBatchText] = useState("");
+  const [batchReplace, setBatchReplace] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+
+  const showHint = wordDrop.showHint !== false;
+  const parsedWords = parseWordDropText(batchText);
 
   const guessedSet = new Set(wordDrop.guessedLetters.map((l) => normChar(l)));
   const wordChars = new Set(wordDrop.word.split("").map((c) => normChar(c)));
@@ -312,6 +519,45 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
     maxErrors = wordDrop.maxErrors
   ) => {
     void invoke("word_drop_setup", { style, word, hint, maxErrors });
+  };
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(WORD_DROP_AI_PROMPT);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    } catch {
+      onError("No se pudo copiar el prompt al portapapeles.");
+    }
+  };
+
+  const handleBatchFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const content = await readBatchFileAsText(file);
+      setBatchText(content);
+    } catch {
+      onError("No se pudo leer el archivo seleccionado.");
+    }
+    e.target.value = "";
+  };
+
+  const handleConfirmBatchImport = async () => {
+    if (parsedWords.valid.length === 0) {
+      onError("No hay palabras válidas para importar.");
+      return;
+    }
+    try {
+      await invoke("word_drop_import_bank", {
+        entries: parsedWords.valid,
+        replace: batchReplace,
+      });
+      setBatchText("");
+      setShowBatchModal(false);
+    } catch (err) {
+      onError(String(err));
+    }
   };
 
   return (
@@ -355,6 +601,19 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
           </select>
 
           <button
+            onClick={() => void invoke("word_drop_set_show_hint", { showHint: !showHint })}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+              showHint
+                ? "border border-indigo-500/40 bg-indigo-600/20 text-indigo-200 hover:bg-indigo-600/30"
+                : "border border-slate-700 bg-slate-900 text-slate-400 hover:bg-slate-800"
+            }`}
+            title="Mostrar u ocultar la sugerencia/pista en el proyector"
+          >
+            {showHint ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            {showHint ? "Pista visible" : "Pista oculta"}
+          </button>
+
+          <button
             onClick={() => void invoke("word_drop_random")}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500"
           >
@@ -394,6 +653,32 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
           Usar Palabra
         </button>
       </form>
+
+      {/* Batch Word Bank Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/50 px-3.5 py-2.5">
+        <span className="text-xs text-slate-400">
+          Banco de palabras: <strong className="text-slate-100">{wordDrop.bank.length}</strong> guardadas
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowBatchModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-600/30"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Banco por lotes
+          </button>
+          <button
+            type="button"
+            onClick={() => exportWordDropXls(wordDrop.bank)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
+            title="Descargar banco actual en Excel (.xls)"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Exportar .xls
+          </button>
+        </div>
+      </div>
 
       {/* Interactive Keyboard */}
       <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5 space-y-2">
@@ -502,6 +787,111 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state }) => {
           })}
         </div>
       </div>
+
+      {/* WordDrop Batch Import Modal */}
+      {showBatchModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  Importar palabras a ¡Aguas! / Pastelazo por lotes
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Una palabra o frase por línea: <code>PALABRA | Pista opcional</code>, o sube un archivo <code>.xls</code>, <code>.xlsx</code>, <code>.csv</code> o <code>.txt</code>.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowBatchModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => downloadWordDropTemplateXls()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/25"
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Descargar plantilla (.xls)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleCopyPrompt()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-3 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-600/25"
+              >
+                {copiedPrompt ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copiedPrompt ? "¡Prompt copiado!" : "Copiar prompt para IA"}
+              </button>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                <Upload className="h-4 w-4" />
+                Subir archivo (.xls/.xlsx/.csv)
+                <input
+                  type="file"
+                  accept=".xls,.xlsx,.csv,.tsv,.txt"
+                  className="hidden"
+                  onChange={(e) => void handleBatchFile(e)}
+                />
+              </label>
+            </div>
+
+            <textarea
+              value={batchText}
+              onChange={(e) => setBatchText(e.target.value)}
+              rows={7}
+              placeholder="ARCA DE NOE | Embarcación construida por fe (Génesis 6)&#10;DAVID Y GOLIAT | La fe venció al gigante (1 Samuel 17)&#10;SALMOS"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-xs uppercase text-slate-100 focus:border-indigo-500 focus:outline-none"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="font-semibold text-emerald-400">
+                  ✓ {parsedWords.valid.length} válidas
+                </span>
+                {parsedWords.skippedDuplicates > 0 && (
+                  <span className="font-semibold text-amber-300">
+                    ({parsedWords.skippedDuplicates} duplicadas omitidas)
+                  </span>
+                )}
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={batchReplace}
+                  onChange={(e) => setBatchReplace(e.target.checked)}
+                />
+                Reemplazar banco actual (si no, se agregan)
+              </label>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowBatchModal(false)}
+                className="rounded-lg border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={parsedWords.valid.length === 0}
+                onClick={() => void handleConfirmBatchImport()}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-40"
+              >
+                {batchReplace
+                  ? `Reemplazar con ${parsedWords.valid.length} palabras`
+                  : `Agregar ${parsedWords.valid.length} palabras`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

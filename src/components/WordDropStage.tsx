@@ -488,7 +488,7 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
         <span className="rounded-full bg-slate-800 px-3 py-1 font-semibold text-slate-300">
           Cuerdas restantes: <strong className="text-amber-300">{remainingRopes}</strong> / {maxErrors}
         </span>
-        {hint && (
+        {wordDrop.showHint !== false && hint && (
           <span className="rounded-full bg-indigo-500/20 px-3 py-1 font-semibold text-indigo-200">
             Pista: {hint}
           </span>

@@ -858,12 +858,18 @@ pub struct WordDropMedia {
     pub victory: Option<String>,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WordDropState {
     pub style: String, // "water" | "flour" | "pie"
     pub word: String,
     pub hint: String,
+    #[serde(default = "default_true")]
+    pub show_hint: bool,
     pub max_errors: u32,
     pub guessed_letters: Vec<String>,
     pub bank: Vec<WordDropEntry>,
@@ -909,6 +915,7 @@ impl Default for WordDropState {
             style: "water".to_string(),
             word: "ARCA DE NOE".to_string(),
             hint: "Embarcación construida por fe (Génesis 6)".to_string(),
+            show_hint: true,
             max_errors: 6,
             guessed_letters: Vec::new(),
             bank: default_word_drop_bank(),
