@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AppState } from "./types";
+import { AppLanguage, AppState } from "./types";
 import { ControlPanel } from "./components/ControlPanel";
 import { ProjectorView } from "./components/ProjectorView";
 import { LandingPage } from "./components/LandingPage";
@@ -9,12 +9,28 @@ import {
   isTauriRuntime,
   subscribeStateSynced,
 } from "./utils/platform";
+import {
+  I18nProvider,
+  detectInitialLanguage,
+  persistLanguageLocally,
+  useI18n,
+} from "./i18n";
 import "./App.css";
 
 function initialWebAppOpen(): boolean {
   if (typeof window === "undefined") return false;
   const params = new URLSearchParams(window.location.search);
   return params.get("app") === "1";
+}
+
+function LoadingScreen() {
+  const { t } = useI18n();
+  return (
+    <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-slate-950 px-6 text-center text-slate-400">
+      <div className="text-sm font-semibold text-slate-200">{t.loading}</div>
+      <p className="max-w-md text-xs italic text-slate-400">{t.shortVerse}</p>
+    </div>
+  );
 }
 
 export function App() {
@@ -24,6 +40,7 @@ export function App() {
   const [webAppStarted, setWebAppStarted] = useState<boolean>(
     () => inTauri || projector || initialWebAppOpen(),
   );
+  const [localLang, setLocalLang] = useState<AppLanguage>(() => detectInitialLanguage());
 
   useEffect(() => {
     if (!webAppStarted) return;
@@ -31,12 +48,22 @@ export function App() {
 
     invokeBackend<AppState>("get_app_state")
       .then((initial) => {
-        if (active) setState(initial);
+        if (active) {
+          setState(initial);
+          if (initial.settings.language) {
+            setLocalLang(initial.settings.language);
+          }
+        }
       })
       .catch((err) => console.error("Error loading app state:", err));
 
     const unsubscribe = subscribeStateSynced((nextState) => {
-      if (active) setState(nextState);
+      if (active) {
+        setState(nextState);
+        if (nextState.settings.language) {
+          setLocalLang(nextState.settings.language);
+        }
+      }
     });
 
     return () => {
@@ -45,6 +72,18 @@ export function App() {
     };
   }, [webAppStarted]);
 
+  const activeLang: AppLanguage = (state?.settings.language as AppLanguage) || localLang;
+
+  const handleSetLang = (nextLang: AppLanguage) => {
+    setLocalLang(nextLang);
+    persistLanguageLocally(nextLang);
+    if (state) {
+      void invokeBackend("update_settings", {
+        settings: { ...state.settings, language: nextLang },
+      }).catch((err) => console.error("Error saving language:", err));
+    }
+  };
+
   const handleLaunchWebApp = () => {
     const url = new URL(window.location.href);
     url.searchParams.set("app", "1");
@@ -52,23 +91,19 @@ export function App() {
     setWebAppStarted(true);
   };
 
-  if (!webAppStarted && !inTauri && !projector) {
-    return <LandingPage onLaunchWebApp={handleLaunchWebApp} />;
-  }
-
-  if (!state) {
-    return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-slate-950 px-6 text-center text-slate-400">
-        <div className="text-sm font-semibold text-slate-200">Cargando Ruleta Pro...</div>
-        <p className="max-w-md text-xs italic text-slate-400">
-          «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el Señor...» —{" "}
-          <span className="font-semibold not-italic text-amber-300">Mt. 10:8 | Col. 3:23 (NTV)</span>
-        </p>
-      </div>
-    );
-  }
-
-  return projector ? <ProjectorView state={state} /> : <ControlPanel state={state} />;
+  return (
+    <I18nProvider lang={activeLang} setLang={handleSetLang}>
+      {!webAppStarted && !inTauri && !projector ? (
+        <LandingPage onLaunchWebApp={handleLaunchWebApp} />
+      ) : !state ? (
+        <LoadingScreen />
+      ) : projector ? (
+        <ProjectorView state={state} />
+      ) : (
+        <ControlPanel state={state} />
+      )}
+    </I18nProvider>
+  );
 }
 
 export default App;

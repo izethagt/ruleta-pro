@@ -18,8 +18,11 @@ export type DrawMode =
   | "bracket";
 export type TombolaStyle = "drum" | "cards";
 
+export type AppLanguage = "es" | "en" | "pt";
+
 export interface WheelSettings {
   title: string;
+  language?: AppLanguage;
   drawMode: DrawMode;
   tombolaStyle: TombolaStyle;
   prizeTitle: string;

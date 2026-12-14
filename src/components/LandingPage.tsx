@@ -14,6 +14,7 @@ import {
   Mail,
   MessageSquarePlus,
 } from "lucide-react";
+import { LanguageSwitcher, useI18n } from "../i18n";
 
 interface ReleaseAsset {
   name: string;
@@ -49,6 +50,7 @@ interface LandingPageProps {
 const RELEASES_PAGE = "https://github.com/izethagt/ruleta-pro/releases/latest";
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
+  const { t } = useI18n();
   const [release, setRelease] = useState<LatestRelease | null>(null);
   const clientOS = detectClientOS();
 
@@ -79,97 +81,57 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
 
   const primaryDownload = (() => {
     if (clientOS === "windows" && (winSetup || winMsi)) {
-      return {
-        label: "Descargar para Windows (.exe)",
-        url: (winSetup || winMsi)!.browser_download_url,
-      };
+      return { label: t.downloadWin, url: (winSetup || winMsi)!.browser_download_url };
     }
     if (clientOS === "mac" && (macArm || macIntel)) {
-      return {
-        label: "Descargar para macOS (.dmg)",
-        url: (macArm || macIntel)!.browser_download_url,
-      };
+      return { label: t.downloadMac, url: (macArm || macIntel)!.browser_download_url };
     }
     if (clientOS === "linux" && (linuxAppImage || linuxDeb)) {
-      return {
-        label: "Descargar para Linux",
-        url: (linuxAppImage || linuxDeb)!.browser_download_url,
-      };
+      return { label: t.downloadLinux, url: (linuxAppImage || linuxDeb)!.browser_download_url };
     }
-    return {
-      label: "Descargar App de Escritorio",
-      url: release?.html_url || RELEASES_PAGE,
-    };
+    return { label: t.downloadDesktop, url: release?.html_url || RELEASES_PAGE };
   })();
 
   const features = [
-    {
-      icon: <Tv className="h-5 w-5 text-sky-400" />,
-      title: "Modo Presentador + Proyector",
-      desc: "Controla el sorteo desde tu laptop mientras el proyector o TV muestra solo las animaciones y el Modo Cortina.",
-    },
-    {
-      icon: <Sparkles className="h-5 w-5 text-amber-400" />,
-      title: "Ruleta, Tómbola y Rifa",
-      desc: "Sorteos visuales personalizables con tu logo, colores, sonidos configurables y rifa por turnos ganadores.",
-    },
-    {
-      icon: <BookOpen className="h-5 w-5 text-emerald-400" />,
-      title: "Lotería Bíblica y Tradicional",
-      desc: "54 cartas ilustradas con citas bíblicas o versos tradicionales, voz automática (TTS), cartones imprimibles y verificador.",
-    },
-    {
-      icon: <Gamepad2 className="h-5 w-5 text-pink-400" />,
-      title: "¡Aguas! / Pastelazo",
-      desc: "Alternativa sana al ahorcado con videos 3D animados (globo de agua, harina, pastelazo y victoria).",
-    },
-    {
-      icon: <CheckCircle2 className="h-5 w-5 text-violet-400" />,
-      title: "Bingo 75/90 y Trivia Bíblica",
-      desc: "Cartones de Bingo imprimibles con verificador, más trivia cronometrada con marcador por equipos.",
-    },
-    {
-      icon: <Users className="h-5 w-5 text-cyan-400" />,
-      title: "Equipos y Torneos",
-      desc: "Arma equipos aleatorios al instante y gestiona llaves eliminatorias proyectadas en vivo.",
-    },
+    { icon: <Tv className="h-5 w-5 text-sky-400" />, title: t.feature1Title, desc: t.feature1Desc },
+    { icon: <Sparkles className="h-5 w-5 text-amber-400" />, title: t.feature2Title, desc: t.feature2Desc },
+    { icon: <BookOpen className="h-5 w-5 text-emerald-400" />, title: t.feature3Title, desc: t.feature3Desc },
+    { icon: <Gamepad2 className="h-5 w-5 text-pink-400" />, title: t.feature4Title, desc: t.feature4Desc },
+    { icon: <CheckCircle2 className="h-5 w-5 text-violet-400" />, title: t.feature5Title, desc: t.feature5Desc },
+    { icon: <Users className="h-5 w-5 text-cyan-400" />, title: t.feature6Title, desc: t.feature6Desc },
   ];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-indigo-500/40">
-      {/* Hero */}
       <header className="relative overflow-hidden border-b border-slate-800/80 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/60 via-slate-950 to-slate-950">
-        <div className="mx-auto max-w-6xl px-6 py-16 md:py-24">
+        <div className="mx-auto flex max-w-6xl justify-end px-6 pt-5">
+          <LanguageSwitcher />
+        </div>
+        <div className="mx-auto max-w-6xl px-6 pb-16 pt-10 md:pb-24 md:pt-14">
           <div className="flex flex-col items-center text-center">
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-xs font-semibold text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" />
-              100% Gratuito para Iglesias, Ministerios y Equipos •{" "}
-              {release?.tag_name || "v0.1.2"}
+              {t.landingBadge} • {release?.tag_name || "v0.1.2"}
             </span>
 
             <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
               Ruleta Pro
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-              Herramienta gratuita de rifas, tómbolas, sorteos y lotería diseñada especialmente
-              para iglesias, grupos juveniles y eventos congregacionales. Desarrollada con
-              excelencia y sin fines de lucro bajo el principio: «¡Den tan gratuitamente como
-              han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el
-              Señor y no para la gente» (Mateo 10:8; Colosenses 3:23 NTV).
+              {t.landingDesc}
             </p>
 
             <blockquote className="mt-6 max-w-xl rounded-xl border border-slate-800 bg-slate-900/60 px-5 py-3 text-sm italic text-slate-300">
-              “Hecho para servir, gratuito para bendecir.”
+              “{t.aboutTitle}”
             </blockquote>
 
-            {/* Primary CTAs */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <button
                 onClick={onLaunchWebApp}
                 className="inline-flex items-center gap-2.5 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-500 active:scale-[0.98]"
               >
                 <Globe className="h-5 w-5" />
-                Usar ahora en el Navegador (Sin instalar)
+                {t.launchWeb}
               </button>
 
               <a
@@ -183,18 +145,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
               </a>
             </div>
 
-            <p className="mt-4 text-xs text-slate-400">
-              ¿Usarás doble pantalla o proyector sin internet? Descarga la app de escritorio.
-              ¿Quieres probarlo o jugar ya mismo? Ábrelo directo en el navegador.
-            </p>
+            <p className="mt-4 text-xs text-slate-400">{t.landingTip}</p>
           </div>
         </div>
       </header>
 
-      {/* Features */}
       <section className="mx-auto max-w-6xl px-6 py-14">
         <h2 className="text-center text-2xl font-bold text-white sm:text-3xl">
-          Todo lo que necesitas para tus reuniones y eventos
+          {t.featuresTitle}
         </h2>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
@@ -212,44 +170,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
         </div>
       </section>
 
-      {/* Downloads matrix */}
       <section className="border-t border-slate-800/80 bg-slate-900/30">
         <div className="mx-auto max-w-6xl px-6 py-14">
           <div className="flex flex-col items-center text-center">
             <Monitor className="h-8 w-8 text-indigo-400" />
             <h2 className="mt-3 text-2xl font-bold text-white">
-              Descargas Oficiales ({release?.tag_name || "Última Versión"})
+              {t.downloadsTitle} ({release?.tag_name || "v0.1.2"})
             </h2>
-            <p className="mt-2 max-w-xl text-sm text-slate-400">
-              Instaladores nativos para Windows, macOS (Apple Silicon e Intel) y Linux,
-              compilados automáticamente desde el repositorio oficial.
-            </p>
+            <p className="mt-2 max-w-xl text-sm text-slate-400">{t.downloadsSubtitle}</p>
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {/* Windows */}
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
               <h3 className="text-base font-bold text-white">Windows (64-bit)</h3>
               <p className="mt-1 text-xs text-slate-400">Windows 10 / 11</p>
               <div className="mt-4 flex flex-col gap-2">
-                {winSetup ? (
+                {winSetup && (
                   <a
                     href={winSetup.browser_download_url}
                     className="flex items-center justify-between rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
                   >
-                    <span>Instalador .exe</span>
+                    <span>.exe</span>
                     <span className="opacity-80">{formatMB(winSetup.size)}</span>
                   </a>
-                ) : null}
-                {winMsi ? (
+                )}
+                {winMsi && (
                   <a
                     href={winMsi.browser_download_url}
                     className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
                   >
-                    <span>Paquete .msi</span>
+                    <span>.msi</span>
                     <span className="opacity-80">{formatMB(winMsi.size)}</span>
                   </a>
-                ) : null}
+                )}
                 {!winSetup && !winMsi && (
                   <a
                     href={RELEASES_PAGE}
@@ -257,35 +210,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
                   >
-                    Ver en GitHub Releases <ExternalLink className="h-3.5 w-3.5" />
+                    {t.viewOnGithub} <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
               </div>
             </div>
 
-            {/* macOS */}
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
               <h3 className="text-base font-bold text-white">macOS</h3>
-              <p className="mt-1 text-xs text-slate-400">Apple Silicon (M1–M4) e Intel</p>
+              <p className="mt-1 text-xs text-slate-400">Apple Silicon (M1–M4) & Intel</p>
               <div className="mt-4 flex flex-col gap-2">
-                {macArm ? (
+                {macArm && (
                   <a
                     href={macArm.browser_download_url}
                     className="flex items-center justify-between rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
                   >
-                    <span>Mac M1/M2/M3/M4 (.dmg)</span>
+                    <span>Apple Silicon (.dmg)</span>
                     <span className="opacity-80">{formatMB(macArm.size)}</span>
                   </a>
-                ) : null}
-                {macIntel ? (
+                )}
+                {macIntel && (
                   <a
                     href={macIntel.browser_download_url}
                     className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
                   >
-                    <span>Mac Intel x64 (.dmg)</span>
+                    <span>Intel x64 (.dmg)</span>
                     <span className="opacity-80">{formatMB(macIntel.size)}</span>
                   </a>
-                ) : null}
+                )}
                 {!macArm && !macIntel && (
                   <a
                     href={RELEASES_PAGE}
@@ -293,35 +245,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
                   >
-                    Ver en GitHub Releases <ExternalLink className="h-3.5 w-3.5" />
+                    {t.viewOnGithub} <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
               </div>
             </div>
 
-            {/* Linux */}
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
               <h3 className="text-base font-bold text-white">Linux (64-bit)</h3>
-              <p className="mt-1 text-xs text-slate-400">Ubuntu, Debian, Fedora y más</p>
+              <p className="mt-1 text-xs text-slate-400">Ubuntu, Debian, Fedora & more</p>
               <div className="mt-4 flex flex-col gap-2">
-                {linuxAppImage ? (
+                {linuxAppImage && (
                   <a
                     href={linuxAppImage.browser_download_url}
                     className="flex items-center justify-between rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
                   >
-                    <span>Portable .AppImage</span>
+                    <span>.AppImage</span>
                     <span className="opacity-80">{formatMB(linuxAppImage.size)}</span>
                   </a>
-                ) : null}
-                {linuxDeb ? (
+                )}
+                {linuxDeb && (
                   <a
                     href={linuxDeb.browser_download_url}
                     className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
                   >
-                    <span>Paquete .deb</span>
+                    <span>.deb</span>
                     <span className="opacity-80">{formatMB(linuxDeb.size)}</span>
                   </a>
-                ) : null}
+                )}
                 {!linuxAppImage && !linuxDeb && (
                   <a
                     href={RELEASES_PAGE}
@@ -329,39 +280,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
                   >
-                    Ver en GitHub Releases <ExternalLink className="h-3.5 w-3.5" />
+                    {t.viewOnGithub} <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
               </div>
             </div>
           </div>
 
-          {/* About / Contact */}
           <div className="mt-12 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 text-center md:p-8">
             <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
               <Heart className="h-6 w-6 fill-rose-400/30" />
             </div>
-            <h3 className="text-xl font-bold text-amber-300">
-              Hecho para servir, gratuito para bendecir.
-            </h3>
+            <h3 className="text-xl font-bold text-amber-300">{t.aboutTitle}</h3>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
-              Esta herramienta ha sido creada y distribuida libremente para apoyar las
-              actividades y convivencia de nuestras iglesias y congregaciones.
+              {t.aboutBody}
             </p>
             <blockquote className="mx-auto mt-4 max-w-xl rounded-xl border border-indigo-500/25 bg-indigo-950/30 px-4 py-3 text-sm italic text-slate-200">
-              «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que
-              hagan, como si fuera para el Señor y no para la gente.»
+              {t.fullVerseText}
               <footer className="mt-1 text-xs font-semibold not-italic text-amber-300">
-                — Mateo 10:8; Colosenses 3:23 (NTV)
+                {t.fullVerseRef}
               </footer>
             </blockquote>
-            <p className="mx-auto mt-4 max-w-xl text-xs text-slate-400">
-              ¿Tienes comentarios, sugerencias o quieres contarnos cómo la están usando en tu
-              iglesia? Escríbenos con confianza.
-            </p>
+            <p className="mx-auto mt-4 max-w-xl text-xs text-slate-400">{t.aboutInvite}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <a
-                href="mailto:juenvigu@gmail.com?subject=Ruleta%20Pro%20-%20Comentarios%20%2F%20Sugerencias"
+                href="mailto:juenvigu@gmail.com?subject=Ruleta%20Pro%20-%20Feedback"
                 className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500"
               >
                 <Mail className="h-4 w-4" />
@@ -377,12 +320,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
                 GitHub Issues
               </a>
             </div>
-            <p className="mt-4 text-xs text-slate-500">Desarrollado por JVillatoro</p>
+            <p className="mt-4 text-xs text-slate-500">{t.madeBy}</p>
           </div>
 
-          <p className="mt-8 text-center text-xs text-slate-500">
-            «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el Señor...» — Mt. 10:8 | Col. 3:23 (NTV)
-          </p>
+          <p className="mt-8 text-center text-xs text-slate-500">{t.shortVerse}</p>
         </div>
       </section>
     </div>

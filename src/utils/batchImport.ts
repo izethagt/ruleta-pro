@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { TriviaQuestion, WordDropEntry } from "../types";
+import type { AppLanguage, TriviaQuestion, WordDropEntry } from "../types";
 
 export const TRIVIA_AI_PROMPT = `Genera 15 preguntas bíblicas de opción múltiple en español.
 Devuelve SOLO las líneas en este formato exacto (sin encabezados, sin numeración y sin texto extra):
@@ -15,6 +15,48 @@ PALABRA O FRASE | Pista breve o cita bíblica
 Ejemplo:
 ARCA DE NOE | Embarcación construida por fe (Génesis 6)
 DAVID Y GOLIAT | La fe venció al gigante (1 Samuel 17)`;
+
+export function getTriviaAiPrompt(lang: AppLanguage = "es"): string {
+  if (lang === "en") {
+    return `Generate 15 multiple-choice Bible trivia questions in English.
+Return ONLY the lines in this exact format (no headers, no numbering, no extra text):
+Category | Question | Option A | Option B | Option C | Option D | Correct (A, B, C or D) | Bible Reference
+
+Example:
+Old Testament | Who built the ark? | Moses | Noah | Abraham | David | B | Genesis 6:14`;
+  }
+  if (lang === "pt") {
+    return `Gere 15 perguntas bíblicas de múltipla escolha em português.
+Devolva APENAS as linhas neste formato exato (sem cabeçalhos, sem numeração e sem texto extra):
+Categoria | Pergunta | Opção A | Opção B | Opção C | Opção D | Correta (A, B, C ou D) | Referência bíblica
+
+Exemplo:
+Antigo Testamento | Quem construiu a arca? | Moisés | Noé | Abraão | Davi | B | Gênesis 6:14`;
+  }
+  return TRIVIA_AI_PROMPT;
+}
+
+export function getWordDropAiPrompt(lang: AppLanguage = "es"): string {
+  if (lang === "en") {
+    return `Generate 20 short Bible words or phrases (max 3 words each) for a letter-guessing game.
+Return ONLY the lines in this exact format (no headers, no numbering, no extra text):
+WORD OR PHRASE | Short hint or Bible verse
+
+Example:
+NOAHS ARK | Vessel built by faith (Genesis 6)
+DAVID AND GOLIATH | Faith overcame the giant (1 Samuel 17)`;
+  }
+  if (lang === "pt") {
+    return `Gere 20 palavras ou frases curtas bíblicas (máximo 3 palavras) para um jogo de adivinhar letras.
+Devolva APENAS as linhas neste formato exato (sem cabeçalhos, sem numeração e sem texto extra):
+PALAVRA OU FRASE | Dica curta ou referência bíblica
+
+Exemplo:
+ARCA DE NOE | Embarcação construída pela fé (Gênesis 6)
+DAVI E GOLIAS | A fé venceu o gigante (1 Samuel 17)`;
+  }
+  return WORD_DROP_AI_PROMPT;
+}
 
 function detectSeparator(line: string): string {
   if (line.includes("|")) return "|";
@@ -160,40 +202,28 @@ export async function readBatchFileAsText(file: File): Promise<string> {
   return file.text();
 }
 
-export function downloadTriviaTemplateXls(): void {
-  const rows = [
-    ["Categoría", "Pregunta", "Opción A", "Opción B", "Opción C", "Opción D", "Correcta (A-D)", "Referencia"],
-    [
-      "Antiguo Testamento",
-      "¿Quién construyó el arca por obediencia a Dios?",
-      "Moisés",
-      "Noé",
-      "Abraham",
-      "David",
-      "B",
-      "Génesis 6:14",
-    ],
-    [
-      "Nuevo Testamento",
-      "¿En qué ciudad nació Jesús?",
-      "Nazaret",
-      "Jerusalén",
-      "Belén",
-      "Capernaúm",
-      "C",
-      "Mateo 2:1",
-    ],
-    [
-      "Parábolas",
-      "¿Sobre qué edificó su casa el hombre prudente?",
-      "Sobre la arena",
-      "Sobre la roca",
-      "Sobre madera",
-      "Sobre el monte",
-      "B",
-      "Mateo 7:24",
-    ],
-  ];
+export function downloadTriviaTemplateXls(lang: AppLanguage = "es"): void {
+  const rows =
+    lang === "en"
+      ? [
+          ["Category", "Question", "Option A", "Option B", "Option C", "Option D", "Correct (A-D)", "Reference"],
+          ["Old Testament", "Who built the ark in obedience to God?", "Moses", "Noah", "Abraham", "David", "B", "Genesis 6:14"],
+          ["New Testament", "In what town was Jesus born?", "Nazareth", "Jerusalem", "Bethlehem", "Capernaum", "C", "Matthew 2:1"],
+          ["Parables", "What did the wise man build his house upon?", "Sand", "Rock", "Wood", "A hill", "B", "Matthew 7:24"],
+        ]
+      : lang === "pt"
+      ? [
+          ["Categoria", "Pergunta", "Opção A", "Opção B", "Opção C", "Opção D", "Correta (A-D)", "Referência"],
+          ["Antigo Testamento", "Quem construiu a arca por obediência a Deus?", "Moisés", "Noé", "Abraão", "Davi", "B", "Gênesis 6:14"],
+          ["Novo Testamento", "Em que cidade nasceu Jesus?", "Nazaré", "Jerusalém", "Belém", "Cafarnaum", "C", "Mateus 2:1"],
+          ["Parábolas", "Sobre o que o homem prudente edificou sua casa?", "Areia", "Rocha", "Madeira", "Monte", "B", "Mateus 7:24"],
+        ]
+      : [
+          ["Categoría", "Pregunta", "Opción A", "Opción B", "Opción C", "Opción D", "Correcta (A-D)", "Referencia"],
+          ["Antiguo Testamento", "¿Quién construyó el arca por obediencia a Dios?", "Moisés", "Noé", "Abraham", "David", "B", "Génesis 6:14"],
+          ["Nuevo Testamento", "¿En qué ciudad nació Jesús?", "Nazaret", "Jerusalén", "Belén", "Capernaúm", "C", "Mateo 2:1"],
+          ["Parábolas", "¿Sobre qué edificó su casa el hombre prudente?", "Sobre la arena", "Sobre la roca", "Sobre madera", "Sobre el monte", "B", "Mateo 7:24"],
+        ];
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws["!cols"] = [
@@ -207,7 +237,7 @@ export function downloadTriviaTemplateXls(): void {
     { wch: 18 },
   ];
   XLSX.utils.book_append_sheet(wb, ws, "Trivia");
-  XLSX.writeFile(wb, "plantilla_trivia.xls", { bookType: "xls" });
+  XLSX.writeFile(wb, `plantilla_trivia_${lang}.xls`, { bookType: "xls" });
 }
 
 export function exportTriviaXls(questions: TriviaQuestion[]): void {
@@ -231,19 +261,36 @@ export function exportTriviaXls(questions: TriviaQuestion[]): void {
   XLSX.writeFile(wb, "respaldo_trivia.xls", { bookType: "xls" });
 }
 
-export function downloadWordDropTemplateXls(): void {
-  const rows = [
-    ["Palabra o Frase", "Pista (Opcional)"],
-    ["ARCA DE NOE", "Embarcación construida por fe (Génesis 6)"],
-    ["DAVID Y GOLIAT", "La fe venció al gigante (1 Samuel 17)"],
-    ["ESTRELLA DE BELEN", "Guió a los sabios de oriente (Mateo 2)"],
-    ["MAR ROJO", "Dios abrió camino en seco para Israel"],
-  ];
+export function downloadWordDropTemplateXls(lang: AppLanguage = "es"): void {
+  const rows =
+    lang === "en"
+      ? [
+          ["Word or Phrase", "Hint (Optional)"],
+          ["NOAHS ARK", "Vessel built by faith (Genesis 6)"],
+          ["DAVID AND GOLIATH", "Faith overcame the giant (1 Samuel 17)"],
+          ["STAR OF BETHLEHEM", "Guided the wise men from the east (Matthew 2)"],
+          ["RED SEA", "God parted it for Israel to walk through"],
+        ]
+      : lang === "pt"
+      ? [
+          ["Palavra ou Frase", "Dica (Opcional)"],
+          ["ARCA DE NOE", "Embarcação construída pela fé (Gênesis 6)"],
+          ["DAVI E GOLIAS", "A fé venceu o gigante (1 Samuel 17)"],
+          ["ESTRELA DE BELEM", "Guiou os sábios do oriente (Mateus 2)"],
+          ["MAR VERMELHO", "Deus abriu caminho em seco para Israel"],
+        ]
+      : [
+          ["Palabra o Frase", "Pista (Opcional)"],
+          ["ARCA DE NOE", "Embarcación construida por fe (Génesis 6)"],
+          ["DAVID Y GOLIAT", "La fe venció al gigante (1 Samuel 17)"],
+          ["ESTRELLA DE BELEN", "Guió a los sabios de oriente (Mateo 2)"],
+          ["MAR ROJO", "Dios abrió camino en seco para Israel"],
+        ];
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws["!cols"] = [{ wch: 26 }, { wch: 46 }];
   XLSX.utils.book_append_sheet(wb, ws, "Pastelazo");
-  XLSX.writeFile(wb, "plantilla_pastelazo.xls", { bookType: "xls" });
+  XLSX.writeFile(wb, `plantilla_pastelazo_${lang}.xls`, { bookType: "xls" });
 }
 
 export function exportWordDropXls(entries: WordDropEntry[]): void {

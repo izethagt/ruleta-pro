@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 import { AppState, TriviaQuestion, WordDropMedia } from "../types";
 import {
-  TRIVIA_AI_PROMPT,
-  WORD_DROP_AI_PROMPT,
+  getTriviaAiPrompt,
+  getWordDropAiPrompt,
   downloadTriviaTemplateXls,
   downloadWordDropTemplateXls,
   exportTriviaXls,
@@ -31,6 +31,8 @@ import {
   parseWordDropText,
   readBatchFileAsText,
 } from "../utils/batchImport";
+import { getTriviaSampleBank, getWordDropSampleBank } from "../data/i18nContent";
+import { useI18n } from "../i18n";
 
 interface ExtraPanelProps {
   state: AppState;
@@ -41,6 +43,7 @@ interface ExtraPanelProps {
 
 export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }) => {
   const { trivia } = state;
+  const { lang, t } = useI18n();
   const currentQ = trivia.questions[trivia.currentIndex];
   const [showAddForm, setShowAddForm] = useState(false);
   const [showBatchModal, setShowBatchModal] = useState(false);
@@ -57,7 +60,7 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
 
   const handleCopyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(TRIVIA_AI_PROMPT);
+      await navigator.clipboard.writeText(getTriviaAiPrompt(lang));
       setCopiedPrompt(true);
       setTimeout(() => setCopiedPrompt(false), 2000);
     } catch {
@@ -140,7 +143,7 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
             className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
-            Anterior
+            {t.prev}
           </button>
 
           <button
@@ -157,7 +160,7 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
             }`}
           >
             {trivia.revealAnswer ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            {trivia.revealAnswer ? "Ocultar Respuesta" : "Revelar Respuesta"}
+            {trivia.revealAnswer ? t.hideAnswer : t.revealAnswer}
           </button>
 
           <button
@@ -170,7 +173,7 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
             disabled={trivia.currentIndex >= trivia.questions.length - 1}
             className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
           >
-            Siguiente
+            {t.next}
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -284,24 +287,36 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] text-slate-400">
-              Banco: <strong className="text-slate-200">{trivia.questions.length}</strong> preguntas
+              {t.bankLabel}: <strong className="text-slate-200">{trivia.questions.length}</strong> {t.questionsUnit}
             </span>
+            <button
+              type="button"
+              onClick={() =>
+                void invoke("trivia_import_questions", {
+                  questions: getTriviaSampleBank(lang),
+                  replace: true,
+                }).catch((e) => onError(String(e)))
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-600/25"
+            >
+              {t.loadSampleBank} ({lang.toUpperCase()})
+            </button>
             <button
               type="button"
               onClick={() => setShowBatchModal(true)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-600/30"
             >
               <Upload className="h-3.5 w-3.5" />
-              Importar por lotes
+              {t.batchImport}
             </button>
             <button
               type="button"
               onClick={() => exportTriviaXls(trivia.questions)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
-              title="Descargar banco actual en Excel (.xls)"
+              title="Excel (.xls)"
             >
               <Download className="h-3.5 w-3.5" />
-              Exportar .xls
+              {t.exportXls}
             </button>
           </div>
         </div>
@@ -394,11 +409,11 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => downloadTriviaTemplateXls()}
+                onClick={() => downloadTriviaTemplateXls(lang)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/25"
               >
                 <FileSpreadsheet className="h-4 w-4" />
-                Descargar plantilla (.xls)
+                {t.downloadTemplate}
               </button>
 
               <button
@@ -499,6 +514,7 @@ function normChar(ch: string): string {
 
 export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }) => {
   const { wordDrop } = state;
+  const { lang, t } = useI18n();
   const [customWord, setCustomWord] = useState(wordDrop.word);
   const [customHint, setCustomHint] = useState(wordDrop.hint);
   const [showBatchModal, setShowBatchModal] = useState(false);
@@ -523,7 +539,7 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
 
   const handleCopyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(WORD_DROP_AI_PROMPT);
+      await navigator.clipboard.writeText(getWordDropAiPrompt(lang));
       setCopiedPrompt(true);
       setTimeout(() => setCopiedPrompt(false), 2000);
     } catch {
@@ -610,7 +626,7 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
             title="Mostrar u ocultar la sugerencia/pista en el proyector"
           >
             {showHint ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-            {showHint ? "Pista visible" : "Pista oculta"}
+            {showHint ? t.hintVisible : t.hintHidden}
           </button>
 
           <button
@@ -618,7 +634,7 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500"
           >
             <Shuffle className="h-3.5 w-3.5" />
-            Palabra Aleatoria
+            {t.randomWord}
           </button>
         </div>
       </div>
@@ -657,25 +673,37 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
       {/* Batch Word Bank Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/50 px-3.5 py-2.5">
         <span className="text-xs text-slate-400">
-          Banco de palabras: <strong className="text-slate-100">{wordDrop.bank.length}</strong> guardadas
+          {t.wordBankLabel}: <strong className="text-slate-100">{wordDrop.bank.length}</strong> {t.wordsUnit}
         </span>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              void invoke("word_drop_import_bank", {
+                entries: getWordDropSampleBank(lang),
+                replace: true,
+              }).catch((e) => onError(String(e)))
+            }
+            className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-600/25"
+          >
+            {t.loadSampleBank} ({lang.toUpperCase()})
+          </button>
           <button
             type="button"
             onClick={() => setShowBatchModal(true)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-600/30"
           >
             <Upload className="h-3.5 w-3.5" />
-            Banco por lotes
+            {t.batchBank}
           </button>
           <button
             type="button"
             onClick={() => exportWordDropXls(wordDrop.bank)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
-            title="Descargar banco actual en Excel (.xls)"
+            title="Excel (.xls)"
           >
             <Download className="h-3.5 w-3.5" />
-            Exportar .xls
+            {t.exportXls}
           </button>
         </div>
       </div>
@@ -812,11 +840,11 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => downloadWordDropTemplateXls()}
+                onClick={() => downloadWordDropTemplateXls(lang)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/25"
               >
                 <FileSpreadsheet className="h-4 w-4" />
-                Descargar plantilla (.xls)
+                {t.downloadTemplate}
               </button>
 
               <button

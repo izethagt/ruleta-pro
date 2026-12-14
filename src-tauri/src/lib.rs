@@ -45,11 +45,16 @@ fn default_draw_mode() -> String {
 fn default_tombola_style() -> String {
     "drum".to_string()
 }
+fn default_language() -> String {
+    "es".to_string()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WheelSettings {
     pub title: String,
+    #[serde(default = "default_language")]
+    pub language: String,
     #[serde(default = "default_draw_mode")]
     pub draw_mode: String,
     #[serde(default = "default_tombola_style")]
@@ -93,6 +98,7 @@ impl Default for WheelSettings {
     fn default() -> Self {
         Self {
             title: "Gran Sorteo".to_string(),
+            language: "es".to_string(),
             draw_mode: "wheel".to_string(),
             tombola_style: "drum".to_string(),
             prize_title: String::new(),

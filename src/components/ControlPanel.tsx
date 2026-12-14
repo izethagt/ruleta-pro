@@ -63,6 +63,7 @@ import {
 } from "./ExtraGamePanels";
 import { WinnerModal } from "./WinnerModal";
 import { AboutModal } from "./AboutModal";
+import { LanguageSwitcher, useI18n } from "../i18n";
 import { playTickSound, playWinnerFanfare } from "../utils/audio";
 
 interface ControlPanelProps {
@@ -82,6 +83,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
   const { entries, settings, history, curtainMode, projectorOpen, spin, roundCounter } = state;
+  const { t } = useI18n();
 
   const [activeTab, setActiveTab] = useState<TabId>("participants");
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
@@ -385,14 +387,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           <div className="flex flex-wrap items-center rounded-xl border border-slate-700 bg-slate-800/80 p-1">
             {(
               [
-                { id: "wheel", label: "Ruleta", icon: Disc },
-                { id: "tombola", label: "Tómbola", icon: Dices },
-                { id: "raffle", label: "Rifa", icon: Ticket },
-                { id: "bingo", label: "Bingo", icon: Grid3X3 },
-                { id: "loteria", label: "Lotería", icon: Layers },
-                { id: "trivia", label: "Trivia", icon: HelpCircle },
-                { id: "word_drop", label: "¡Aguas!", icon: Droplets },
-                { id: "bracket", label: "Equipos", icon: GitBranch },
+                { id: "wheel", label: t.modeWheel, icon: Disc },
+                { id: "tombola", label: t.modeTombola, icon: Dices },
+                { id: "raffle", label: t.modeRaffle, icon: Ticket },
+                { id: "bingo", label: t.modeBingo, icon: Grid3X3 },
+                { id: "loteria", label: t.modeLoteria, icon: Layers },
+                { id: "trivia", label: t.modeTrivia, icon: HelpCircle },
+                { id: "word_drop", label: t.modeWordDrop, icon: Droplets },
+                { id: "bracket", label: t.modeBracket, icon: GitBranch },
               ] as { id: DrawMode; label: string; icon: React.ComponentType<{ className?: string }> }[]
             ).map((mode) => {
               const Icon = mode.icon;
@@ -447,7 +449,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-sky-500"
               >
                 <Tv className="h-4 w-4" />
-                Proyectar (Pantalla Completa)
+                {t.projectFullscreen}
               </button>
               <button
                 onClick={() => handleOpenProjector(false)}
@@ -525,17 +527,19 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
             }`}
           >
             {curtainMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            {curtainMode ? "Cortina ACTIVA [B]" : "Modo Cortina [B]"}
+            {curtainMode ? t.curtainOn : t.curtainOff}
           </button>
+
+          <LanguageSwitcher compact />
 
           <button
             type="button"
             onClick={() => setShowAbout(true)}
-            title="Acerca de Ruleta Pro"
+            title={t.aboutBtn}
             className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20"
           >
             <Heart className="h-3.5 w-3.5 text-rose-400" />
-            Acerca de
+            {t.aboutBtn}
           </button>
 
           {(settings.drawMode === "wheel" || settings.drawMode === "tombola") &&
@@ -545,7 +549,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:bg-rose-500"
               >
                 <Square className="h-4 w-4 fill-current" />
-                FRENAR [Espacio]
+                {t.brake}
               </button>
             ) : (
               <button
@@ -554,7 +558,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Play className="h-4 w-4 fill-current" />
-                {spin.isSpinning ? "Girando..." : "GIRAR [Espacio]"}
+                {spin.isSpinning ? t.spinning : t.spin}
               </button>
             ))}
 
@@ -1751,15 +1755,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
 
       <footer className="border-t border-slate-800/80 bg-slate-950/80 px-5 py-2 text-center text-[11px] text-slate-400">
-        «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el Señor...» —{" "}
-        <span className="font-semibold text-slate-300">Mt. 10:8 | Col. 3:23 (NTV)</span>
+        {t.shortVerse}
         <span className="mx-2 text-slate-600">•</span>
         <button
           type="button"
           onClick={() => setShowAbout(true)}
           className="font-semibold text-rose-300 hover:underline"
         >
-          Hecho por JVillatoro
+          {t.madeBy}
         </button>
       </footer>
     </div>

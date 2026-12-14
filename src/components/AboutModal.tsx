@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Heart, Mail, MessageSquarePlus, Share2, Check, X } from "lucide-react";
+import { useI18n } from "../i18n";
 
 interface AboutModalProps {
   onClose: () => void;
@@ -10,6 +11,7 @@ const ISSUES_URL = "https://github.com/izethagt/ruleta-pro/issues";
 const CONTACT_EMAIL = "juenvigu@gmail.com";
 
 export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const handleCopyLink = async () => {
@@ -38,16 +40,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
             </div>
             <div>
               <h2 className="text-lg font-extrabold text-white">Ruleta Pro</h2>
-              <p className="text-xs font-medium text-emerald-400">
-                100% Gratuito • v0.1.2 • por JVillatoro
-              </p>
+              <p className="text-xs font-medium text-emerald-400">{t.aboutBadge}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-            aria-label="Cerrar"
+            aria-label={t.close}
           >
             <X className="h-5 w-5" />
           </button>
@@ -55,31 +55,24 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
 
         <div className="mt-5 space-y-4">
           <div className="space-y-2">
-            <h3 className="text-base font-bold text-amber-300">
-              Hecho para servir, gratuito para bendecir.
-            </h3>
-            <p className="text-sm leading-relaxed text-slate-300">
-              Esta herramienta ha sido creada y distribuida libremente para apoyar las
-              actividades y convivencia de nuestras iglesias y congregaciones.
-            </p>
+            <h3 className="text-base font-bold text-amber-300">{t.aboutTitle}</h3>
+            <p className="text-sm leading-relaxed text-slate-300">{t.aboutBody}</p>
           </div>
 
           <blockquote className="rounded-xl border border-indigo-500/25 bg-indigo-950/30 px-4 py-3 text-sm italic leading-relaxed text-slate-200">
-            «¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que
-            hagan, como si fuera para el Señor y no para la gente.»
+            {t.fullVerseText}
             <footer className="mt-1.5 text-xs font-semibold not-italic text-amber-300">
-              — Mateo 10:8; Colosenses 3:23 (NTV)
+              {t.fullVerseRef}
             </footer>
           </blockquote>
 
           <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs leading-relaxed text-slate-300">
-            ¿Tienes comentarios, sugerencias de nuevos juegos o simplemente quieres contarnos
-            cómo la están usando en tu iglesia o grupo? ¡Nos encantaría escucharte!
+            {t.aboutInvite}
           </div>
 
           <div className="flex flex-wrap gap-2">
             <a
-              href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Ruleta Pro - Comentarios / Sugerencias")}`}
+              href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Ruleta Pro - Feedback")}`}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-500"
             >
               <Mail className="h-4 w-4" />
@@ -103,7 +96,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-600/15 px-4 py-2.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-600/25"
           >
             {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-            {copied ? "¡Enlace copiado para compartir!" : "Copiar enlace de Ruleta Pro para compartir"}
+            {copied ? t.linkCopied : t.copyShareLink}
           </button>
         </div>
       </div>

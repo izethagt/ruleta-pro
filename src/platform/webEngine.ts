@@ -155,6 +155,7 @@ function createDefaultState(): AppState {
 
   const settings: WheelSettings = {
     title: "Gran Sorteo",
+    language: "es",
     drawMode: "wheel",
     tombolaStyle: "drum",
     prizeTitle: "",

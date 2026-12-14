@@ -264,12 +264,18 @@ export function playBallDropSound(volume = 0.8): void {
 /**
  * Uses the OS native offline speech synthesis to announce Bingo balls or Loteria cards.
  */
-export function speakAnnouncement(text: string): void {
+export function speakAnnouncement(text: string, localeOverride?: string): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "es-GT";
+    let lang = localeOverride || "es-GT";
+    if (!localeOverride) {
+      const saved = window.localStorage.getItem("ruleta_pro_lang");
+      if (saved === "en") lang = "en-US";
+      else if (saved === "pt") lang = "pt-BR";
+    }
+    utter.lang = lang;
     utter.rate = 0.96;
     window.speechSynthesis.speak(utter);
   } catch {
