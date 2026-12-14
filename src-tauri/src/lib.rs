@@ -1476,6 +1476,7 @@ fn word_drop_import_bank(
                 Some(WordDropEntry {
                     word: w,
                     hint: e.hint.trim().to_string(),
+                    category: e.category,
                 })
             }
         })

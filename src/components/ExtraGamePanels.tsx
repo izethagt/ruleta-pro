@@ -50,7 +50,38 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
   const [batchText, setBatchText] = useState("");
   const [batchReplace, setBatchReplace] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>("__ALL__");
   const [qText, setQText] = useState("");
+
+  const categories = Array.from(
+    new Set(trivia.questions.map((q) => q.category).filter(Boolean)),
+  );
+  const filteredIndices = trivia.questions
+    .map((q, idx) => (selectedCategory === "__ALL__" || q.category === selectedCategory ? idx : -1))
+    .filter((idx) => idx >= 0);
+
+  const navigateFiltered = (delta: number) => {
+    if (filteredIndices.length === 0) return;
+    const pos = filteredIndices.indexOf(trivia.currentIndex);
+    const nextPos =
+      pos < 0
+        ? 0
+        : Math.max(0, Math.min(filteredIndices.length - 1, pos + delta));
+    void invoke("trivia_set_question", {
+      index: filteredIndices[nextPos],
+      revealAnswer: false,
+    });
+  };
+
+  const pickRandomFiltered = () => {
+    if (filteredIndices.length === 0) return;
+    const pool =
+      filteredIndices.length > 1
+        ? filteredIndices.filter((i) => i !== trivia.currentIndex)
+        : filteredIndices;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    void invoke("trivia_set_question", { index: picked, revealAnswer: false });
+  };
   const [qCat, setQCat] = useState("Biblia");
   const [qRef, setQRef] = useState("");
   const [opts, setOpts] = useState<[string, string, string, string]>(["", "", "", ""]);
@@ -129,17 +160,53 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
 
   return (
     <div className="space-y-4">
+      {/* Category / Theme Filter (or Mixed) */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs">
+        <span className="mr-1 font-semibold text-slate-400">
+          {lang === "en" ? "Topic:" : lang === "pt" ? "Tema:" : "Tema:"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setSelectedCategory("__ALL__")}
+          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+            selectedCategory === "__ALL__"
+              ? "bg-indigo-600 text-white"
+              : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+          }`}
+        >
+          {lang === "en" ? "Mixed (All)" : lang === "pt" ? "Misto (Todos)" : "Mixto (Todas)"} ({trivia.questions.length})
+        </button>
+        {categories.map((cat) => {
+          const count = trivia.questions.filter((q) => q.category === cat).length;
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                setSelectedCategory(cat);
+                const firstIdx = trivia.questions.findIndex((q) => q.category === cat);
+                if (firstIdx >= 0) {
+                  void invoke("trivia_set_question", { index: firstIdx, revealAnswer: false });
+                }
+              }}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                selectedCategory === cat
+                  ? "bg-indigo-600 text-white"
+                  : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              {cat} ({count})
+            </button>
+          );
+        })}
+      </div>
+
       {/* Navigation & Reveal */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() =>
-              void invoke("trivia_set_question", {
-                index: Math.max(0, trivia.currentIndex - 1),
-                revealAnswer: false,
-              })
-            }
-            disabled={trivia.currentIndex === 0}
+            onClick={() => navigateFiltered(-1)}
+            disabled={filteredIndices.indexOf(trivia.currentIndex) <= 0}
             className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -164,17 +231,25 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
           </button>
 
           <button
-            onClick={() =>
-              void invoke("trivia_set_question", {
-                index: Math.min(trivia.questions.length - 1, trivia.currentIndex + 1),
-                revealAnswer: false,
-              })
+            onClick={() => navigateFiltered(1)}
+            disabled={
+              filteredIndices.length === 0 ||
+              filteredIndices.indexOf(trivia.currentIndex) >= filteredIndices.length - 1
             }
-            disabled={trivia.currentIndex >= trivia.questions.length - 1}
             className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
           >
             {t.next}
             <ChevronRight className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={pickRandomFiltered}
+            disabled={filteredIndices.length === 0}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-slate-700 disabled:opacity-40"
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+            {lang === "en" ? "Random" : lang === "pt" ? "Aleatória" : "Aleatoria"}
           </button>
         </div>
 
@@ -521,9 +596,30 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
   const [batchText, setBatchText] = useState("");
   const [batchReplace, setBatchReplace] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [selectedWordCategory, setSelectedWordCategory] = useState<string>("__ALL__");
 
   const showHint = wordDrop.showHint !== false;
   const parsedWords = parseWordDropText(batchText);
+  const wordCategories = Array.from(
+    new Set(wordDrop.bank.map((b) => b.category).filter((c): c is string => Boolean(c))),
+  );
+  const filteredWords =
+    selectedWordCategory === "__ALL__"
+      ? wordDrop.bank
+      : wordDrop.bank.filter((b) => b.category === selectedWordCategory);
+
+  const pickRandomWord = () => {
+    if (selectedWordCategory === "__ALL__" || filteredWords.length === 0) {
+      void invoke("word_drop_random");
+      return;
+    }
+    const pool =
+      filteredWords.length > 1
+        ? filteredWords.filter((w) => w.word !== wordDrop.word)
+        : filteredWords;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    applySetup(wordDrop.style, picked.word, picked.hint, wordDrop.maxErrors);
+  };
 
   const guessedSet = new Set(wordDrop.guessedLetters.map((l) => normChar(l)));
   const wordChars = new Set(wordDrop.word.split("").map((c) => normChar(c)));
@@ -630,7 +726,7 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
           </button>
 
           <button
-            onClick={() => void invoke("word_drop_random")}
+            onClick={pickRandomWord}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500"
           >
             <Shuffle className="h-3.5 w-3.5" />
@@ -638,6 +734,43 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
           </button>
         </div>
       </div>
+
+      {/* Topic Filter for WordDrop */}
+      {wordCategories.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs">
+          <span className="mr-1 font-semibold text-slate-400">
+            {lang === "en" ? "Topic:" : "Tema:"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedWordCategory("__ALL__")}
+            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+              selectedWordCategory === "__ALL__"
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            {lang === "en" ? "Mixed (All)" : lang === "pt" ? "Misto (Todos)" : "Mixto (Todas)"} ({wordDrop.bank.length})
+          </button>
+          {wordCategories.map((cat) => {
+            const count = wordDrop.bank.filter((b) => b.category === cat).length;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedWordCategory(cat)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  selectedWordCategory === cat
+                    ? "bg-indigo-600 text-white"
+                    : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                {cat} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Custom Word & Hint */}
       <form

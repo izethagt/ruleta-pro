@@ -82,76 +82,90 @@ export function getTriviaSampleBank(lang: AppLanguage): TriviaQuestion[] {
 }
 
 const ES_WORDS: WordDropEntry[] = [
-  { word: "ARCA DE NOE", hint: "Embarcación construida por fe (Génesis 6)" },
-  { word: "ZARZA ARDIENTE", hint: "Donde Dios llamó a Moisés (Éxodo 3)" },
-  { word: "BUEN SAMARITANO", hint: "Parábola sobre amar al prójimo (Lucas 10)" },
-  { word: "ESTRELLA DE BELEN", hint: "Guió a los sabios de oriente (Mateo 2)" },
-  { word: "HIJO PRODIGO", hint: "Regresó a los brazos de su padre (Lucas 15)" },
-  { word: "REINA ESTER", hint: "Intercedió con valentía por su pueblo" },
-  { word: "DAVID Y GOLIAT", hint: "La fe venció al gigante (1 Samuel 17)" },
-  { word: "PANES Y PECES", hint: "Milagro con cinco panes y dos peces" },
-  { word: "MONTE SINAI", hint: "Donde Moisés recibió la ley de Dios" },
-  { word: "SEMILLA DE MOSTAZA", hint: "Pequeña semilla comparada con la fe" },
-  { word: "OVEJA PERDIDA", hint: "El pastor la buscó con gozo (Lucas 15)" },
-  { word: "CASA SOBRE LA ROCA", hint: "Cimiento firme ante la tormenta" },
-  { word: "DANIEL EN EL FOSO", hint: "Dios cerró la boca de los leones" },
-  { word: "CORONA DE GLORIA", hint: "Promesa para los que perseveran fieles" },
-  { word: "ARPA DE DAVID", hint: "Instrumento de alabanza en Israel" },
-  { word: "MAR ROJO", hint: "Dios abrió camino en seco para Israel" },
-  { word: "PERLA PRECIOSA", hint: "Vale más que todo lo que tenemos" },
-  { word: "AGUAS VIVAS", hint: "Lo que Jesús ofreció junto al pozo" },
-  { word: "LAMPARA DE ACEITE", hint: "Vírgenes prudentes listas para el Señor" },
-  { word: "GRAN COMISION", hint: "Id y haced discípulos a todas las naciones" },
+  { word: "ARCA DE NOE", hint: "Embarcación construida por fe (Génesis 6)", category: "Antiguo Testamento" },
+  { word: "ZARZA ARDIENTE", hint: "Donde Dios llamó a Moisés (Éxodo 3)", category: "Antiguo Testamento" },
+  { word: "BUEN SAMARITANO", hint: "Parábola sobre amar al prójimo (Lucas 10)", category: "Parábolas" },
+  { word: "ESTRELLA DE BELEN", hint: "Guió a los sabios de oriente (Mateo 2)", category: "Nuevo Testamento" },
+  { word: "HIJO PRODIGO", hint: "Regresó a los brazos de su padre (Lucas 15)", category: "Parábolas" },
+  { word: "REINA ESTER", hint: "Intercedió con valentía por su pueblo", category: "Antiguo Testamento" },
+  { word: "DAVID Y GOLIAT", hint: "La fe venció al gigante (1 Samuel 17)", category: "Antiguo Testamento" },
+  { word: "PANES Y PECES", hint: "Milagro con cinco panes y dos peces", category: "Nuevo Testamento" },
+  { word: "MONTE SINAI", hint: "Donde Moisés recibió la ley de Dios", category: "Antiguo Testamento" },
+  { word: "SEMILLA DE MOSTAZA", hint: "Pequeña semilla comparada con la fe", category: "Parábolas" },
+  { word: "OVEJA PERDIDA", hint: "El pastor la buscó con gozo (Lucas 15)", category: "Parábolas" },
+  { word: "CASA SOBRE LA ROCA", hint: "Cimiento firme ante la tormenta", category: "Parábolas" },
+  { word: "DANIEL EN EL FOSO", hint: "Dios cerró la boca de los leones", category: "Antiguo Testamento" },
+  { word: "CORONA DE GLORIA", hint: "Promesa para los que perseveran fieles", category: "Biblia General" },
+  { word: "ARPA DE DAVID", hint: "Instrumento de alabanza en Israel", category: "Antiguo Testamento" },
+  { word: "MAR ROJO", hint: "Dios abrió camino en seco para Israel", category: "Antiguo Testamento" },
+  { word: "PERLA PRECIOSA", hint: "Vale más que todo lo que tenemos", category: "Parábolas" },
+  { word: "AGUAS VIVAS", hint: "Lo que Jesús ofreció junto al pozo", category: "Nuevo Testamento" },
+  { word: "LAMPARA DE ACEITE", hint: "Vírgenes prudentes listas para el Señor", category: "Parábolas" },
+  { word: "GRAN COMISION", hint: "Id y haced discípulos a todas las naciones", category: "Nuevo Testamento" },
 ];
 
 const EN_WORDS: WordDropEntry[] = [
-  { word: "NOAHS ARK", hint: "Vessel built by faith (Genesis 6)" },
-  { word: "BURNING BUSH", hint: "Where God called Moses (Exodus 3)" },
-  { word: "GOOD SAMARITAN", hint: "Parable about loving your neighbor (Luke 10)" },
-  { word: "STAR OF BETHLEHEM", hint: "Guided the wise men from the east (Matthew 2)" },
-  { word: "PRODIGAL SON", hint: "Returned to his father's arms (Luke 15)" },
-  { word: "QUEEN ESTHER", hint: "Bravely interceded for her people" },
-  { word: "DAVID AND GOLIATH", hint: "Faith overcame the giant (1 Samuel 17)" },
-  { word: "LOAVES AND FISH", hint: "Miracle feeding over five thousand" },
-  { word: "MOUNT SINAI", hint: "Where Moses received God's law" },
-  { word: "MUSTARD SEED", hint: "Tiny seed compared to faith" },
-  { word: "LOST SHEEP", hint: "The shepherd sought it with joy (Luke 15)" },
-  { word: "HOUSE ON THE ROCK", hint: "Firm foundation against the storm" },
-  { word: "LIONS DEN", hint: "Where God protected Daniel" },
-  { word: "CROWN OF GLORY", hint: "Promise to those who stay faithful" },
-  { word: "HARP OF DAVID", hint: "Instrument of praise in Israel" },
-  { word: "RED SEA", hint: "God parted it for Israel to walk through" },
-  { word: "PRECIOUS PEARL", hint: "Worth more than everything we own" },
-  { word: "LIVING WATER", hint: "What Jesus offered at the well" },
-  { word: "OIL LAMP", hint: "Wise bridesmaids ready for the Lord" },
-  { word: "GREAT COMMISSION", hint: "Go and make disciples of all nations" },
+  { word: "NOAHS ARK", hint: "Vessel built by faith (Genesis 6)", category: "Old Testament" },
+  { word: "BURNING BUSH", hint: "Where God called Moses (Exodus 3)", category: "Old Testament" },
+  { word: "GOOD SAMARITAN", hint: "Parable about loving your neighbor (Luke 10)", category: "Parables" },
+  { word: "STAR OF BETHLEHEM", hint: "Guided the wise men from the east (Matthew 2)", category: "New Testament" },
+  { word: "PRODIGAL SON", hint: "Returned to his father's arms (Luke 15)", category: "Parables" },
+  { word: "QUEEN ESTHER", hint: "Bravely interceded for her people", category: "Old Testament" },
+  { word: "DAVID AND GOLIATH", hint: "Faith overcame the giant (1 Samuel 17)", category: "Old Testament" },
+  { word: "LOAVES AND FISH", hint: "Miracle feeding over five thousand", category: "New Testament" },
+  { word: "MOUNT SINAI", hint: "Where Moses received God's law", category: "Old Testament" },
+  { word: "MUSTARD SEED", hint: "Tiny seed compared to faith", category: "Parables" },
+  { word: "LOST SHEEP", hint: "The shepherd sought it with joy (Luke 15)", category: "Parables" },
+  { word: "HOUSE ON THE ROCK", hint: "Firm foundation against the storm", category: "Parables" },
+  { word: "LIONS DEN", hint: "Where God protected Daniel", category: "Old Testament" },
+  { word: "CROWN OF GLORY", hint: "Promise to those who stay faithful", category: "General Bible" },
+  { word: "HARP OF DAVID", hint: "Instrument of praise in Israel", category: "Old Testament" },
+  { word: "RED SEA", hint: "God parted it for Israel to walk through", category: "Old Testament" },
+  { word: "PRECIOUS PEARL", hint: "Worth more than everything we own", category: "Parables" },
+  { word: "LIVING WATER", hint: "What Jesus offered at the well", category: "New Testament" },
+  { word: "OIL LAMP", hint: "Wise bridesmaids ready for the Lord", category: "Parables" },
+  { word: "GREAT COMMISSION", hint: "Go and make disciples of all nations", category: "New Testament" },
 ];
 
 const PT_WORDS: WordDropEntry[] = [
-  { word: "ARCA DE NOE", hint: "Embarcação construída pela fé (Gênesis 6)" },
-  { word: "SARCA ARDENTE", hint: "Onde Deus chamou Moisés (Êxodo 3)" },
-  { word: "BOM SAMARITANO", hint: "Parábola sobre amar ao próximo (Lucas 10)" },
-  { word: "ESTRELA DE BELEM", hint: "Guiou os sábios do oriente (Mateus 2)" },
-  { word: "FILHO PRODIGO", hint: "Voltou aos braços do pai (Lucas 15)" },
-  { word: "RAINHA ESTER", hint: "Intercedeu com coragem pelo seu povo" },
-  { word: "DAVI E GOLIAS", hint: "A fé venceu o gigante (1 Samuel 17)" },
-  { word: "PAES E PEIXES", hint: "Milagre com cinco pães e dois peixes" },
-  { word: "MONTE SINAI", hint: "Onde Moisés recebeu a lei de Deus" },
-  { word: "GRAO DE MOSTARDA", hint: "Pequena semente comparada à fé" },
-  { word: "OVELHA PERDIDA", hint: "O pastor a buscou com alegria (Lucas 15)" },
-  { word: "CASA NA ROCHA", hint: "Fundamento firme contra a tempestade" },
-  { word: "COVA DOS LEOES", hint: "Onde Deus livrou Daniel" },
-  { word: "COROA DE GLORIA", hint: "Promessa aos que perseveram fiéis" },
-  { word: "HARPA DE DAVI", hint: "Instrumento de louvor em Israel" },
-  { word: "MAR VERMELHO", hint: "Deus abriu caminho em seco para Israel" },
-  { word: "PEROLA PRECIOSA", hint: "Vale mais do que tudo que temos" },
-  { word: "AGUA VIVA", hint: "O que Jesus ofereceu junto ao poço" },
-  { word: "LAMPARINA DE OLEO", hint: "Virgens prudentes prontas para o Senhor" },
-  { word: "GRANDE COMISSAO", hint: "Ide e fazei discípulos de todas as nações" },
+  { word: "ARCA DE NOE", hint: "Embarcação construída pela fé (Gênesis 6)", category: "Antigo Testamento" },
+  { word: "SARCA ARDENTE", hint: "Onde Deus chamou Moisés (Êxodo 3)", category: "Antigo Testamento" },
+  { word: "BOM SAMARITANO", hint: "Parábola sobre amar ao próximo (Lucas 10)", category: "Parábolas" },
+  { word: "ESTRELA DE BELEM", hint: "Guiou os sábios do oriente (Mateus 2)", category: "Novo Testamento" },
+  { word: "FILHO PRODIGO", hint: "Voltou aos braços do pai (Lucas 15)", category: "Parábolas" },
+  { word: "RAINHA ESTER", hint: "Intercedeu com coragem pelo seu povo", category: "Antigo Testamento" },
+  { word: "DAVI E GOLIAS", hint: "A fé venceu o gigante (1 Samuel 17)", category: "Antigo Testamento" },
+  { word: "PAES E PEIXES", hint: "Milagre com cinco pães e dois peixes", category: "Novo Testamento" },
+  { word: "MONTE SINAI", hint: "Onde Moisés recebeu a lei de Deus", category: "Antigo Testamento" },
+  { word: "GRAO DE MOSTARDA", hint: "Pequena semente comparada à fé", category: "Parábolas" },
+  { word: "OVELHA PERDIDA", hint: "O pastor a buscou com alegria (Lucas 15)", category: "Parábolas" },
+  { word: "CASA NA ROCHA", hint: "Fundamento firme contra a tempestade", category: "Parábolas" },
+  { word: "COVA DOS LEOES", hint: "Onde Deus livrou Daniel", category: "Antigo Testamento" },
+  { word: "COROA DE GLORIA", hint: "Promessa aos que perseveram fiéis", category: "Bíblia Geral" },
+  { word: "HARPA DE DAVI", hint: "Instrumento de louvor em Israel", category: "Antigo Testamento" },
+  { word: "MAR VERMELHO", hint: "Deus abriu caminho em seco para Israel", category: "Antigo Testamento" },
+  { word: "PEROLA PRECIOSA", hint: "Vale mais do que tudo que temos", category: "Parábolas" },
+  { word: "AGUA VIVA", hint: "O que Jesus ofereceu junto ao poço", category: "Novo Testamento" },
+  { word: "LAMPARINA DE OLEO", hint: "Virgens prudentes prontas para o Senhor", category: "Parábolas" },
+  { word: "GRANDE COMISSAO", hint: "Ide e fazei discípulos de todas as nações", category: "Novo Testamento" },
 ];
 
 export function getWordDropSampleBank(lang: AppLanguage): WordDropEntry[] {
   if (lang === "en") return EN_WORDS;
   if (lang === "pt") return PT_WORDS;
   return ES_WORDS;
+}
+
+export function isBuiltInTriviaBank(questions: TriviaQuestion[]): boolean {
+  if (questions.length === 0) return true;
+  return questions.every((q) => q.id.startsWith("triv-"));
+}
+
+const ALL_BUILTIN_WORDS = new Set(
+  [...ES_WORDS, ...EN_WORDS, ...PT_WORDS].map((w) => w.word.toUpperCase()),
+);
+
+export function isBuiltInWordDropBank(bank: WordDropEntry[]): boolean {
+  if (bank.length === 0) return true;
+  return bank.every((b) => ALL_BUILTIN_WORDS.has(b.word.trim().toUpperCase()));
 }

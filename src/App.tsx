@@ -15,6 +15,12 @@ import {
   persistLanguageLocally,
   useI18n,
 } from "./i18n";
+import {
+  getTriviaSampleBank,
+  getWordDropSampleBank,
+  isBuiltInTriviaBank,
+  isBuiltInWordDropBank,
+} from "./data/i18nContent";
 import "./App.css";
 
 function initialWebAppOpen(): boolean {
@@ -81,6 +87,20 @@ export function App() {
       void invokeBackend("update_settings", {
         settings: { ...state.settings, language: nextLang },
       }).catch((err) => console.error("Error saving language:", err));
+
+      // Keep built-in banks synced with selected UI language without wiping custom imports
+      if (isBuiltInTriviaBank(state.trivia.questions)) {
+        void invokeBackend("trivia_import_questions", {
+          questions: getTriviaSampleBank(nextLang),
+          replace: true,
+        }).catch((err) => console.error("Error syncing trivia bank:", err));
+      }
+      if (isBuiltInWordDropBank(state.wordDrop.bank)) {
+        void invokeBackend("word_drop_import_bank", {
+          entries: getWordDropSampleBank(nextLang),
+          replace: true,
+        }).catch((err) => console.error("Error syncing word bank:", err));
+      }
     }
   };
 

@@ -846,6 +846,8 @@ impl Default for TriviaState {
 pub struct WordDropEntry {
     pub word: String,
     pub hint: String,
+    #[serde(default)]
+    pub category: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -905,6 +907,7 @@ pub fn default_word_drop_bank() -> Vec<WordDropEntry> {
         .map(|(w, h)| WordDropEntry {
             word: (*w).to_string(),
             hint: (*h).to_string(),
+            category: None,
         })
         .collect()
 }

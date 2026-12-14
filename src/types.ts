@@ -225,6 +225,7 @@ export interface TriviaState {
 export interface WordDropEntry {
   word: string;
   hint: string;
+  category?: string;
 }
 
 export interface WordDropMedia {
