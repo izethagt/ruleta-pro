@@ -111,7 +111,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
           <div className="flex flex-col items-center text-center">
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-xs font-semibold text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" />
-              {t.landingBadge} • {release?.tag_name || "v0.1.2"}
+              {t.landingBadge} • {release?.tag_name || "v0.1.3"}
             </span>
 
             <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
@@ -175,7 +175,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
           <div className="flex flex-col items-center text-center">
             <Monitor className="h-8 w-8 text-indigo-400" />
             <h2 className="mt-3 text-2xl font-bold text-white">
-              {t.downloadsTitle} ({release?.tag_name || "v0.1.2"})
+              {t.downloadsTitle} ({release?.tag_name || "v0.1.3"})
             </h2>
             <p className="mt-2 max-w-xl text-sm text-slate-400">{t.downloadsSubtitle}</p>
           </div>

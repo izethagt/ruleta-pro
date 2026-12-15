@@ -282,3 +282,53 @@ export function speakAnnouncement(text: string, localeOverride?: string): void {
     // Ignore TTS errors on unsupported environments
   }
 }
+
+/**
+ * Plays a crisp metallic scissor-snip + rope snap sound for ¡Aguas! / Pastelazo.
+ */
+export function playRopeSnipSound(volume = 0.75): void {
+  const vol = clampVolume(volume);
+  if (vol <= 0.001) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  // Short filtered noise burst for metallic snip
+  const sampleRate = ctx.sampleRate;
+  const len = Math.floor(sampleRate * 0.08);
+  const buffer = ctx.createBuffer(1, len, sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const env = Math.exp(-i / (sampleRate * 0.015));
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(2800, now);
+  filter.Q.setValueAtTime(1.8, now);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(vol * 0.45, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start(now);
+
+  // Subtle low snap/twang
+  const osc = ctx.createOscillator();
+  const oscGain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(210, now + 0.015);
+  osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+  oscGain.gain.setValueAtTime(vol * 0.25, now + 0.015);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+  osc.connect(oscGain);
+  oscGain.connect(ctx.destination);
+  osc.start(now + 0.015);
+  osc.stop(now + 0.16);
+}

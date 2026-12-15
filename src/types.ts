@@ -216,6 +216,7 @@ export interface TriviaState {
   questions: TriviaQuestion[];
   currentIndex: number;
   revealAnswer: boolean;
+  selectedIndex?: number | null;
   timerSeconds: number;
   timerRunning: boolean;
   timerStartedMs: number;

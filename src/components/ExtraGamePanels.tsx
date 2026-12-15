@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { invokeBackend as invoke } from "../utils/platform";
 import {
   ChevronLeft,
@@ -45,6 +45,23 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
   const { trivia } = state;
   const { lang, t } = useI18n();
   const currentQ = trivia.questions[trivia.currentIndex];
+  const autoRevealedForRef = useRef<number>(0);
+
+  // Automatically reveal correct answer & lock choices when timer hits 0
+  useEffect(() => {
+    if (!trivia.timerRunning || !trivia.timerStartedMs) return;
+    const timerId = window.setInterval(() => {
+      const elapsedSec = Math.floor((Date.now() - trivia.timerStartedMs) / 1000);
+      if (elapsedSec >= trivia.timerSeconds && autoRevealedForRef.current !== trivia.timerStartedMs) {
+        autoRevealedForRef.current = trivia.timerStartedMs;
+        void invoke("trivia_set_question", {
+          index: trivia.currentIndex,
+          revealAnswer: true,
+        });
+      }
+    }, 200);
+    return () => window.clearInterval(timerId);
+  }, [trivia.timerRunning, trivia.timerStartedMs, trivia.timerSeconds, trivia.currentIndex]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showBatchModal, setShowBatchModal] = useState(false);
   const [batchText, setBatchText] = useState("");
@@ -289,10 +306,91 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
         </div>
       </div>
 
+      {/* Selectable Answer Options (A-D) for Presenter */}
+      {currentQ && (
+        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+          <div className="flex items-center justify-between text-xs">
+            <span className="flex items-center gap-2 font-semibold text-slate-300">
+              <span>
+                {lang === "en"
+                  ? "Select contestant's answer:"
+                  : lang === "pt"
+                  ? "Selecione a resposta escolhida:"
+                  : "Seleccionar respuesta del participante:"}
+              </span>
+              {trivia.revealAnswer && (
+                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                  {lang === "en" ? "Locked" : lang === "pt" ? "Bloqueada" : "Bloqueada"}
+                </span>
+              )}
+            </span>
+            {trivia.selectedIndex != null && !trivia.revealAnswer && (
+              <button
+                type="button"
+                onClick={() => void invoke("trivia_select_answer", { selectedIndex: null })}
+                className="text-[11px] font-semibold text-slate-400 hover:text-white hover:underline"
+              >
+                {lang === "en" ? "Clear" : lang === "pt" ? "Limpar" : "Limpiar"}
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {currentQ.options.map((opt, idx) => {
+              const letter = ["A", "B", "C", "D"][idx];
+              const isSelected = trivia.selectedIndex === idx;
+              const isCorrect = idx === currentQ.correctIndex;
+              const showWrong = trivia.revealAnswer && isSelected && !isCorrect;
+              const showRight = trivia.revealAnswer && isCorrect;
+
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={trivia.revealAnswer}
+                  onClick={() =>
+                    void invoke("trivia_select_answer", {
+                      selectedIndex: isSelected ? null : idx,
+                    })
+                  }
+                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                    showRight
+                      ? "border-emerald-400 bg-emerald-600/25 text-white ring-1 ring-emerald-400/50"
+                      : showWrong
+                      ? "border-rose-500 bg-rose-600/25 text-rose-100 ring-1 ring-rose-500/50"
+                      : isSelected
+                      ? "border-amber-400 bg-amber-500/20 text-amber-100 ring-1 ring-amber-400/60"
+                      : trivia.revealAnswer
+                      ? "cursor-not-allowed border-slate-800 bg-slate-900/50 text-slate-500 opacity-60"
+                      : "border-slate-700 bg-slate-900/80 text-slate-200 hover:border-indigo-400 hover:bg-slate-800"
+                  }`}
+                >
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
+                      showRight
+                        ? "bg-emerald-500 text-slate-950"
+                        : showWrong
+                        ? "bg-rose-500 text-white"
+                        : isSelected
+                        ? "bg-amber-400 text-slate-950"
+                        : "bg-indigo-600/40 text-indigo-200"
+                    }`}
+                  >
+                    {letter}
+                  </span>
+                  <span className="flex-1 truncate font-semibold">{opt}</span>
+                  {showRight && <Check className="h-4 w-4 shrink-0 text-emerald-300" />}
+                  {showWrong && <X className="h-4 w-4 shrink-0 text-rose-300" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Private Correct Answer Hint for Presenter */}
       {currentQ && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-3.5 py-2.5 text-xs">
-          <span className="font-semibold text-emerald-300">Respuesta correcta (solo operador): </span>
+          <span className="font-semibold text-emerald-300">{t.correctAnswerHint}</span>
           <span className="font-bold text-white">
             {["A", "B", "C", "D"][currentQ.correctIndex]} — {currentQ.options[currentQ.correctIndex]}
           </span>
@@ -392,6 +490,39 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
             >
               <Download className="h-3.5 w-3.5" />
               {t.exportXls}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    lang === "en"
+                      ? "Clear all Trivia questions?"
+                      : lang === "pt"
+                      ? "Limpar todas as perguntas da Trivia?"
+                      : "¿Vaciar todas las preguntas de Trivia para agregar las tuyas?",
+                  )
+                ) {
+                  void invoke("reset_game_data", { game: "trivia", clearEmpty: true }).catch((e) =>
+                    onError(String(e)),
+                  );
+                }
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-600/15 px-2.5 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-600/25"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              {lang === "en" ? "Clear" : lang === "pt" ? "Limpar" : "Vaciar"}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void invoke("reset_game_data", { game: "trivia", clearEmpty: false }).catch((e) =>
+                  onError(String(e)),
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+            >
+              {lang === "en" ? "Restore" : lang === "pt" ? "Restaurar" : "Restaurar"}
             </button>
           </div>
         </div>
@@ -581,10 +712,11 @@ export const TriviaControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }
 const ALPHABET = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
 
 function normChar(ch: string): string {
-  return ch
+  const upper = ch.toUpperCase();
+  if (upper === "Ñ") return "Ñ";
+  return upper
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase();
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
 export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }) => {
@@ -592,6 +724,11 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
   const { lang, t } = useI18n();
   const [customWord, setCustomWord] = useState(wordDrop.word);
   const [customHint, setCustomHint] = useState(wordDrop.hint);
+
+  useEffect(() => {
+    setCustomWord(wordDrop.word);
+    setCustomHint(wordDrop.hint);
+  }, [wordDrop.word, wordDrop.hint]);
   const [showBatchModal, setShowBatchModal] = useState(false);
   const [batchText, setBatchText] = useState("");
   const [batchReplace, setBatchReplace] = useState(false);
@@ -679,9 +816,9 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              { id: "water", label: "Globo de Agua" },
-              { id: "flour", label: "Globo de Harina" },
-              { id: "pie", label: "¡Pastelazo!" },
+              { id: "water", label: t.waterBalloon },
+              { id: "flour", label: t.flourBalloon },
+              { id: "pie", label: t.pieSplash },
             ] as const
           ).map((s) => (
             <button
@@ -706,10 +843,10 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
             }
             className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white"
           >
-            <option value={5}>5 cuerdas</option>
-            <option value={6}>6 cuerdas</option>
-            <option value={7}>7 cuerdas</option>
-            <option value={8}>8 cuerdas</option>
+            <option value={5}>5 {t.ropesUnit}</option>
+            <option value={6}>6 {t.ropesUnit}</option>
+            <option value={7}>7 {t.ropesUnit}</option>
+            <option value={8}>8 {t.ropesUnit}</option>
           </select>
 
           <button
@@ -799,7 +936,7 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
           type="submit"
           className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
         >
-          Usar Palabra
+          {t.useWord}
         </button>
       </form>
 
@@ -838,6 +975,39 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
             <Download className="h-3.5 w-3.5" />
             {t.exportXls}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (
+                window.confirm(
+                  lang === "en"
+                    ? "Clear all words and phrases?"
+                    : lang === "pt"
+                    ? "Limpar todas as palavras e frases?"
+                    : "¿Vaciar todo el banco de palabras y frases para agregar las tuyas?",
+                )
+              ) {
+                void invoke("reset_game_data", { game: "word_drop", clearEmpty: true }).catch((e) =>
+                  onError(String(e)),
+                );
+              }
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-600/15 px-2.5 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-600/25"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {lang === "en" ? "Clear" : lang === "pt" ? "Limpar" : "Vaciar"}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              void invoke("reset_game_data", { game: "word_drop", clearEmpty: false }).catch((e) =>
+                onError(String(e)),
+              )
+            }
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            {lang === "en" ? "Restore" : lang === "pt" ? "Restaurar" : "Restaurar"}
+          </button>
         </div>
       </div>
 
@@ -845,59 +1015,88 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
       <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5 space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-slate-300">
-            Teclado para marcar letras ({wordDrop.word})
+            {t.keyboardTitle} ({wordDrop.word})
           </span>
           <button
             onClick={() => applySetup(wordDrop.style, wordDrop.word, wordDrop.hint, wordDrop.maxErrors)}
             className="text-[11px] font-semibold text-amber-300 hover:underline"
           >
-            Reiniciar misma palabra
+            {t.resetSameWord}
           </button>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {ALPHABET.map((letter) => {
-            const used = guessedSet.has(letter);
-            const isHit = used && wordChars.has(letter);
-            const isMiss = used && !wordChars.has(letter);
-            return (
-              <button
-                key={letter}
-                type="button"
-                disabled={used}
-                onClick={() => void invoke("word_drop_guess", { letter })}
-                className={`h-9 w-9 rounded-lg text-xs font-black transition ${
-                  isHit
-                    ? "bg-emerald-600 text-white"
-                    : isMiss
-                    ? "bg-rose-600/35 text-rose-300 line-through"
-                    : "border border-slate-700 bg-slate-800 text-slate-100 hover:bg-indigo-600"
-                }`}
-              >
-                {letter}
-              </button>
-            );
-          })}
-        </div>
+        {(() => {
+          const errorCount = wordDrop.guessedLetters.filter((l) => {
+            const c = normChar(l);
+            return /[A-ZÑ]/.test(c) && !wordChars.has(c);
+          }).length;
+          const roundLost = errorCount >= Math.max(1, wordDrop.maxErrors);
+          const alphaChars = [...wordChars].filter((c) => /[A-ZÑ]/.test(c));
+          const roundWon =
+            alphaChars.length > 0 && alphaChars.every((c) => guessedSet.has(c));
+
+          return (
+            <>
+              {(roundWon || roundLost) && (
+                <div
+                  className={`rounded-lg px-3 py-1.5 text-center text-xs font-bold ${
+                    roundWon
+                      ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40"
+                      : "bg-rose-500/20 text-rose-200 ring-1 ring-rose-500/40"
+                  }`}
+                >
+                  {roundWon ? t.wordCompletedBanner : t.wordLostBanner}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1.5">
+                {ALPHABET.map((letter) => {
+                  const used = guessedSet.has(letter);
+                  const isHit = used && wordChars.has(letter);
+                  const isMiss = used && !wordChars.has(letter);
+                  const disabled = used || roundWon || roundLost;
+                  return (
+                    <button
+                      key={letter}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => void invoke("word_drop_guess", { letter })}
+                      className={`h-9 w-9 rounded-lg text-xs font-black transition ${
+                        isHit
+                          ? "bg-emerald-600 text-white"
+                          : isMiss
+                          ? "bg-rose-600/35 text-rose-300 line-through"
+                          : disabled
+                          ? "border border-slate-800 bg-slate-900 text-slate-600 opacity-50"
+                          : "border border-slate-700 bg-slate-800 text-slate-100 hover:bg-indigo-600"
+                      }`}
+                    >
+                      {letter}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       {/* Custom Gemini / Veo Image or Video Upload per State */}
       <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
         <div>
           <p className="text-xs font-semibold text-white">
-            Imágenes o Videos personalizados (ej. generados con Gemini / Veo)
+            {t.customMediaTitle}
           </p>
           <p className="text-[11px] text-slate-400">
-            Sube PNG, GIF o MP4 para cada estado; si alguno queda vacío se usa la animación 60 FPS incluida
+            {t.customMediaDesc}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {(
             [
-              { key: "waiting", label: "Esperando" },
-              { key: "water", label: "Globo de Agua" },
-              { key: "flour", label: "Globo de Harina" },
-              { key: "pie", label: "¡Pastelazo!" },
-              { key: "victory", label: "Victoria" },
+              { key: "waiting", label: t.mediaWaiting },
+              { key: "water", label: t.waterBalloon },
+              { key: "flour", label: t.flourBalloon },
+              { key: "pie", label: t.pieSplash },
+              { key: "victory", label: t.mediaVictory },
             ] as { key: keyof WordDropMedia; label: string }[]
           ).map((slot) => {
             const hasMedia = Boolean(wordDrop.media?.[slot.key]);
@@ -940,7 +1139,7 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
                     }}
                     className="text-[10px] text-rose-400 hover:underline"
                   >
-                    Quitar
+                    {t.removeBtn}
                   </button>
                 )}
               </div>
@@ -1061,6 +1260,7 @@ export const WordDropControlPanel: React.FC<ExtraPanelProps> = ({ state, onError
 
 export const BracketControlPanel: React.FC<ExtraPanelProps> = ({ state, onError }) => {
   const { bracket } = state;
+  const { tr } = useI18n();
   const [teamCount, setTeamCount] = useState(bracket.teamCount || 2);
 
   return (
@@ -1093,15 +1293,21 @@ export const BracketControlPanel: React.FC<ExtraPanelProps> = ({ state, onError 
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-500"
             >
               <Users className="h-3.5 w-3.5" />
-              Armar Equipos
+              {tr("Armar Equipos", "Build Teams", "Montar Equipes")}
             </button>
           </div>
         </div>
 
         <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
-          <p className="text-xs font-semibold text-white">2. Generar Llave de Torneo</p>
+          <p className="text-xs font-semibold text-white">
+            {tr("2. Generar Llave de Torneo", "2. Generate Tournament Bracket", "2. Gerar Chave do Torneio")}
+          </p>
           <p className="text-[11px] text-slate-400">
-            Eliminación directa proyectada en pantalla grande
+            {tr(
+              "Eliminación directa proyectada en pantalla grande",
+              "Single-elimination bracket shown on the big screen",
+              "Eliminação simples exibida na tela grande",
+            )}
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <button
@@ -1113,7 +1319,7 @@ export const BracketControlPanel: React.FC<ExtraPanelProps> = ({ state, onError 
               className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white hover:bg-emerald-500"
             >
               <Trophy className="h-3.5 w-3.5" />
-              Con Participantes
+              {tr("Con Participantes", "With Participants", "Com Participantes")}
             </button>
             <button
               onClick={() =>
@@ -1124,7 +1330,7 @@ export const BracketControlPanel: React.FC<ExtraPanelProps> = ({ state, onError 
               disabled={bracket.teams.length < 2}
               className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 disabled:opacity-40"
             >
-              Con Equipos
+              {tr("Con Equipos", "With Teams", "Com Equipes")}
             </button>
           </div>
         </div>
@@ -1134,7 +1340,11 @@ export const BracketControlPanel: React.FC<ExtraPanelProps> = ({ state, onError 
       {bracket.viewMode === "tournament" && bracket.matches.length > 0 && (
         <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
           <p className="text-xs font-semibold text-slate-300">
-            Haz clic en el ganador de cada cruce para avanzarlo de ronda:
+            {tr(
+              "Haz clic en el ganador de cada cruce para avanzarlo de ronda:",
+              "Click the winner of each match to advance them:",
+              "Clique no vencedor de cada confronto para avançar:",
+            )}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {bracket.matches

@@ -83,7 +83,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
 
 export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
   const { entries, settings, history, curtainMode, projectorOpen, spin, roundCounter } = state;
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
 
   const [activeTab, setActiveTab] = useState<TabId>("participants");
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
@@ -373,10 +373,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           </div>
           <div>
             <h1 className="text-base font-bold leading-tight text-white">
-              Ruleta Pro · Panel de Presentador
+              Ruleta Pro · {t.presenterPanel}
             </h1>
             <p className="text-xs text-slate-400">
-              {activeCount} activos de {entries.length} · Ronda #{roundCounter}
+              {activeCount} {t.activeOf} {entries.length} · {t.roundLabel} #{roundCounter}
             </p>
           </div>
         </div>
@@ -456,7 +456,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 title="Ideal para probar en una sola pantalla durante desarrollo"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
               >
-                Abrir en Ventana
+                {t.openWindow}
               </button>
             </>
           ) : (
@@ -465,7 +465,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600/90 px-3 py-2 text-xs font-semibold text-white transition hover:bg-rose-500"
             >
               <X className="h-4 w-4" />
-              Cerrar Proyector
+              {t.closeProjector}
             </button>
           )}
 
@@ -491,7 +491,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               ) : (
                 <VolumeX className="h-3.5 w-3.5" />
               )}
-              Ruleta
+              {t.audioWheel}
             </button>
             <button
               onClick={() =>
@@ -513,7 +513,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               ) : (
                 <VolumeX className="h-3.5 w-3.5" />
               )}
-              Ganador
+              {t.audioWinner}
             </button>
           </div>
 
@@ -569,7 +569,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
-              {state.raffle.isDrawing ? "Sorteando..." : "SORTEAR NÚMERO [Espacio]"}
+              {state.raffle.isDrawing
+                ? tr("Sorteando...", "Drawing...", "Sorteando...")
+                : tr("SORTEAR NÚMERO [Espacio]", "DRAW NUMBER [Space]", "SORTEAR NÚMERO [Espaço]")}
             </button>
           )}
 
@@ -579,7 +581,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:bg-emerald-500"
             >
               <Play className="h-4 w-4 fill-current" />
-              SACAR BOLA [Espacio]
+              {tr("SACAR BOLA [Espacio]", "DRAW BALL [Space]", "TIRAR BOLA [Espaço]")}
             </button>
           )}
 
@@ -590,8 +592,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
             >
               <Play className="h-4 w-4 fill-current" />
               {state.loteria.variant === "cards"
-                ? "SIGUIENTE CARTA [Espacio]"
-                : "SORTEAR CIFRA [Espacio]"}
+                ? tr("SIGUIENTE CARTA [Espacio]", "NEXT CARD [Space]", "PRÓXIMA CARTA [Espaço]")
+                : tr("SORTEAR CIFRA [Espacio]", "DRAW DIGIT [Space]", "SORTEAR NÚMERO [Espaço]")}
             </button>
           )}
         </div>
@@ -613,7 +615,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
-                Vista Previa del Proyector
+                {t.projectorPreview}
               </span>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
@@ -625,10 +627,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 }`}
               >
                 {curtainMode
-                  ? "CORTINA ACTIVA"
+                  ? t.curtainOn
                   : projectorOpen
-                  ? "PROYECTANDO EN VIVO"
-                  : "PROYECTOR CERRADO"}
+                  ? t.projectorOpen
+                  : t.projectorClosed}
               </span>
             </div>
 
@@ -637,14 +639,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 type="text"
                 value={settings.title}
                 onChange={(e) => void pushSettings({ title: e.target.value })}
-                placeholder="Título del evento (ej: Gran Sorteo)..."
+                placeholder={t.eventTitlePlaceholder}
                 className="w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-white placeholder-slate-500 outline-none focus:border-indigo-500/60"
               />
               <input
                 type="text"
                 value={settings.prizeTitle}
                 onChange={(e) => void pushSettings({ prizeTitle: e.target.value })}
-                placeholder="Premio de esta ronda (opcional)..."
+                placeholder={t.prizePlaceholder}
                 className="w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-1.5 text-xs text-amber-200 placeholder-slate-500 outline-none focus:border-amber-500/60"
               />
             </div>
@@ -744,14 +746,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                   <div className="flex items-center gap-2">
                     <History className="h-4 w-4 text-indigo-400" />
                     <h2 className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
-                      Ganadores de Rifa ({state.raffle.winners.length})
+                      {tr("Ganadores de Rifa", "Raffle Winners", "Ganhadores da Rifa")} ({state.raffle.winners.length})
                     </h2>
                   </div>
                 </div>
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
                   {state.raffle.winners.length === 0 ? (
                     <p className="py-6 text-center text-xs text-slate-500">
-                      Aún no hay ganadores de rifa registrados.
+                      {tr("Aún no hay ganadores de rifa registrados.", "No raffle winners recorded yet.", "Ainda não há ganhadores da rifa.")}
                     </p>
                   ) : (
                     state.raffle.winners.map((w) => (
@@ -815,14 +817,14 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                                 #{card.number} · {card.name}
                               </span>
                             </div>
-                            <span className="text-[11px] text-slate-400">Turno #{orderNum}</span>
+                            <span className="text-[11px] text-slate-400">{tr("Turno", "Turn", "Vez")} #{orderNum}</span>
                           </div>
                         );
                       })
                     )
                   ) : state.loteria.drawnNumbers.length === 0 ? (
                     <p className="py-6 text-center text-xs text-slate-500">
-                      Aún no se han sorteado cifras.
+                      {tr("Aún no se han sorteado cifras.", "No digits drawn yet.", "Nenhum número sorteado ainda.")}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -844,7 +846,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                   <div className="flex items-center gap-2">
                     <History className="h-4 w-4 text-indigo-400" />
                     <h2 className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
-                      Bolas Cantadas ({state.bingo.calledNumbers.length} /{" "}
+                      {tr("Bolas Cantadas", "Called Balls", "Bolas Sorteadas")} ({state.bingo.calledNumbers.length} /{" "}
                       {state.bingo.variant === "90" ? 90 : 75})
                     </h2>
                   </div>
@@ -852,7 +854,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 <div className="min-h-0 flex-1 overflow-y-auto pr-1">
                   {state.bingo.calledNumbers.length === 0 ? (
                     <p className="py-6 text-center text-xs text-slate-500">
-                      Aún no han salido bolas.
+                      {tr("Aún no han salido bolas.", "No balls drawn yet.", "Nenhuma bola sorteada ainda.")}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -878,7 +880,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                   <div className="flex items-center gap-2">
                     <History className="h-4 w-4 text-indigo-400" />
                     <h2 className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
-                      Historial de Ganadores ({history.length})
+                      {t.winnersHistory} ({history.length})
                     </h2>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -896,7 +898,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                           className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-[11px] font-medium text-rose-400 hover:bg-slate-700"
                         >
                           <Trash2 className="h-3 w-3" />
-                          Limpiar
+                          {tr("Limpiar", "Clear", "Limpar")}
                         </button>
                       </>
                     )}
@@ -906,7 +908,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
                   {history.length === 0 ? (
                     <p className="py-6 text-center text-xs text-slate-500">
-                      Aún no hay ganadores registrados.
+                      {t.noWinnersYet}
                     </p>
                   ) : (
                     history.map((h) => (
@@ -954,18 +956,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
             >
               <Users className="h-4 w-4" />
               {settings.drawMode === "raffle"
-                ? "Control Rifa"
+                ? tr("Control Rifa", "Raffle Control", "Controle Rifa")
                 : settings.drawMode === "bingo"
-                ? "Control Bingo"
+                ? tr("Control Bingo", "Bingo Control", "Controle Bingo")
                 : settings.drawMode === "loteria"
-                ? "Control Lotería"
+                ? tr("Control Lotería", "Loteria Control", "Controle Loteria")
                 : settings.drawMode === "trivia"
-                ? "Control Trivia"
+                ? t.controlTrivia
                 : settings.drawMode === "word_drop"
-                ? "Control ¡Aguas! / Pastelazo"
+                ? t.controlWordDrop
                 : settings.drawMode === "bracket"
-                ? "Equipos y Torneo"
-                : `Participantes (${entries.length})`}
+                ? t.controlBracket
+                : `${t.tabParticipants} (${entries.length})`}
             </button>
             <button
               onClick={() => setActiveTab("appearance")}
@@ -976,7 +978,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               }`}
             >
               <Palette className="h-4 w-4" />
-              Personalización
+              {t.tabCustomize}
             </button>
             <button
               onClick={() => setActiveTab("rules")}
@@ -987,7 +989,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               }`}
             >
               <Sliders className="h-4 w-4" />
-              Reglas y Audio
+              {t.tabRules}
             </button>
           </div>
 
@@ -1732,6 +1734,107 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                       className="h-4 w-4 accent-indigo-500"
                     />
                   </label>
+                </div>
+
+                {/* Reset / Restore Controls */}
+                <div className="space-y-3 rounded-xl border border-rose-500/25 bg-rose-950/15 p-3.5">
+                  <div>
+                    <p className="text-xs font-bold text-white">
+                      {tr(
+                        "Reiniciar o restaurar datos",
+                        "Reset or restore data",
+                        "Reiniciar ou restaurar dados",
+                      )}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {tr(
+                        "Deja la app vacía para cargar tus propios datos o restaura todos los bancos de fábrica (250 preguntas de Trivia y 299 palabras/frases).",
+                        "Clear all data to start fresh with your own lists, or restore factory defaults.",
+                        "Limpe todos os dados para começar do zero ou restaure os padrões de fábrica.",
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            tr(
+                              "¿Vaciar TODA la app y dejar participantes, preguntas, palabras e historial en 0?",
+                              "Clear ALL data across the app (participants, questions, words, history)?",
+                              "Limpar TODOS os dados do app (participantes, perguntas, palavras, histórico)?",
+                            ),
+                          )
+                        ) {
+                          void invoke("reset_all_data", { clearEmpty: true }).catch((e) =>
+                            setErrorMsg(String(e)),
+                          );
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600/90 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-rose-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {tr("Vaciar toda la app (a 0)", "Clear all data (empty)", "Limpar tudo (zerar)")}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            tr(
+                              "¿Restaurar toda la app a sus valores y bancos de fábrica?",
+                              "Restore the entire app to factory defaults?",
+                              "Restaurar todo o app para os padrões de fábrica?",
+                            ),
+                          )
+                        ) {
+                          void invoke("reset_all_data", { clearEmpty: false }).catch((e) =>
+                            setErrorMsg(String(e)),
+                          );
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-600/20 px-3.5 py-2 text-xs font-bold text-indigo-200 transition hover:bg-indigo-600/30"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {tr("Restaurar todo de fábrica", "Restore all defaults", "Restaurar tudo de fábrica")}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            tr(
+                              "¿Vaciar lista de participantes de Ruleta/Tómbola/Equipos?",
+                              "Clear participants list?",
+                              "Limpar lista de participantes?",
+                            ),
+                          )
+                        ) {
+                          void invoke("reset_game_data", { game: "entries", clearEmpty: true }).catch(
+                            (e) => setErrorMsg(String(e)),
+                          );
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-slate-700"
+                    >
+                      {tr("Vaciar participantes", "Clear participants", "Limpar participantes")}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void invoke("reset_game_data", { game: "entries", clearEmpty: false }).catch(
+                          (e) => setErrorMsg(String(e)),
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                    >
+                      {tr("Restaurar participantes", "Restore participants", "Restaurar participantes")}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

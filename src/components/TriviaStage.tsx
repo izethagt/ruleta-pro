@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { HelpCircle, Clock, CheckCircle2, BookOpen } from "lucide-react";
+import { HelpCircle, Clock, CheckCircle2, XCircle, BookOpen } from "lucide-react";
 import { TriviaState } from "../types";
+import { useI18n } from "../i18n";
 
 interface TriviaStageProps {
   trivia: TriviaState;
@@ -8,6 +9,7 @@ interface TriviaStageProps {
 }
 
 export const TriviaStage: React.FC<TriviaStageProps> = ({ trivia, isPreview = false }) => {
+  const { tr } = useI18n();
   const [remaining, setRemaining] = useState<number>(trivia.timerSeconds);
   const currentQ = trivia.questions[trivia.currentIndex];
 
@@ -30,7 +32,7 @@ export const TriviaStage: React.FC<TriviaStageProps> = ({ trivia, isPreview = fa
   if (!currentQ) {
     return (
       <div className="flex h-full w-full items-center justify-center text-sm text-slate-400">
-        No hay preguntas en el banco.
+        {tr("No hay preguntas en el banco.", "No questions in the bank.", "Não há perguntas no banco.")}
       </div>
     );
   }
@@ -44,7 +46,7 @@ export const TriviaStage: React.FC<TriviaStageProps> = ({ trivia, isPreview = fa
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-bold text-indigo-300">
             <HelpCircle className="h-3.5 w-3.5" />
-            Pregunta {trivia.currentIndex + 1} / {trivia.questions.length}
+            {tr("Pregunta", "Question", "Pergunta")} {trivia.currentIndex + 1} / {trivia.questions.length}
           </span>
           <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-300">
             {currentQ.category}
@@ -82,8 +84,11 @@ export const TriviaStage: React.FC<TriviaStageProps> = ({ trivia, isPreview = fa
         <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {currentQ.options.map((opt, idx) => {
             const isCorrect = idx === currentQ.correctIndex;
+            const isSelected = trivia.selectedIndex === idx;
             const highlighted = trivia.revealAnswer && isCorrect;
-            const dimmed = trivia.revealAnswer && !isCorrect;
+            const wrongSelected = trivia.revealAnswer && isSelected && !isCorrect;
+            const pendingSelected = !trivia.revealAnswer && isSelected;
+            const dimmed = trivia.revealAnswer && !isCorrect && !isSelected;
 
             return (
               <div
@@ -93,6 +98,10 @@ export const TriviaStage: React.FC<TriviaStageProps> = ({ trivia, isPreview = fa
                 } ${
                   highlighted
                     ? "border-emerald-400 bg-emerald-600/30 text-white ring-2 ring-emerald-400/50"
+                    : wrongSelected
+                    ? "border-rose-500 bg-rose-600/30 text-rose-100 ring-2 ring-rose-500/50"
+                    : pendingSelected
+                    ? "border-amber-400 bg-amber-500/20 text-amber-100 ring-2 ring-amber-400/60"
                     : dimmed
                     ? "border-slate-800 bg-slate-950/40 text-slate-500 opacity-55"
                     : "border-slate-700 bg-slate-800/75 text-slate-100"
@@ -104,6 +113,10 @@ export const TriviaStage: React.FC<TriviaStageProps> = ({ trivia, isPreview = fa
                   } ${
                     highlighted
                       ? "bg-emerald-500 text-slate-950"
+                      : wrongSelected
+                      ? "bg-rose-500 text-white"
+                      : pendingSelected
+                      ? "bg-amber-400 text-slate-950"
                       : "bg-indigo-600/40 text-indigo-200"
                   }`}
                 >
@@ -111,6 +124,7 @@ export const TriviaStage: React.FC<TriviaStageProps> = ({ trivia, isPreview = fa
                 </span>
                 <span className="flex-1 font-semibold">{opt}</span>
                 {highlighted && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />}
+                {wrongSelected && <XCircle className="h-5 w-5 shrink-0 text-rose-400" />}
               </div>
             );
           })}

@@ -27,6 +27,8 @@ import {
   defaultBiblicalLoteriaDeck,
   defaultMexicanLoteriaDeck,
 } from "../data/loteriaDecks";
+import { ES_TRIVIA_150 } from "../data/triviaEs150";
+import { ES_WORD_DROP_300 } from "../data/wordDropEs300";
 
 const STORAGE_KEY = "ruleta_pro_web_state_v1";
 const CHANNEL_NAME = "ruleta-pro-sync";
@@ -72,64 +74,6 @@ function isWordDropLost(wd: WordDropState): boolean {
     }
   }
   return errors >= Math.max(1, wd.maxErrors);
-}
-
-function defaultBiblicalTriviaQuestions(): TriviaQuestion[] {
-  const items: Array<[string, string, [string, string, string, string], number, string]> = [
-    ["Antiguo Testamento", "¿Cuántos días y noches llovió sobre la tierra durante el diluvio?", ["7 días", "40 días", "12 días", "100 días"], 1, "Génesis 7:12"],
-    ["Antiguo Testamento", "¿Con qué arma derrotó David al gigante Goliat?", ["Una espada", "Una lanza", "Una honda y una piedra", "Un arco"], 2, "1 Samuel 17:49-50"],
-    ["Antiguo Testamento", "¿Qué pidió el rey Salomón a Dios cuando Él le dijo que pidiera lo que quisiera?", ["Larga vida", "Riquezas", "Un corazón entendido (sabiduría)", "Victoria en la guerra"], 2, "1 Reyes 3:9"],
-    ["Antiguo Testamento", "¿Cuántos días estuvo Jonás en el vientre del gran pez?", ["1 día", "3 días y 3 noches", "7 días", "40 días"], 1, "Jonás 1:17"],
-    ["Antiguo Testamento", "¿En qué monte recibió Moisés las tablas de los Diez Mandamientos?", ["Monte Carmelo", "Monte Sinaí", "Monte de los Olivos", "Monte Ararat"], 1, "Éxodo 19:20; 31:18"],
-    ["Antiguo Testamento", "¿Qué señal puso Dios en las nubes como pacto de no volver a destruir la tierra con diluvio?", ["Una estrella", "Un arcoíris", "Una columna de fuego", "Una paloma"], 1, "Génesis 9:13"],
-    ["Antiguo Testamento", "¿Quién fue echado al foso de los leones por orar a Dios?", ["José", "Daniel", "Elías", "Jeremías"], 1, "Daniel 6:16"],
-    ["Antiguo Testamento", "¿Qué reina intercedió con valentía ante el rey Asuero para salvar al pueblo judío?", ["Rut", "Ester", "Débora", "Sara"], 1, "Ester 7:3"],
-    ["Nuevo Testamento", "¿En qué ciudad nació Jesús?", ["Nazaret", "Jerusalén", "Belén", "Capernaúm"], 2, "Mateo 2:1; Lucas 2:4-7"],
-    ["Nuevo Testamento", "¿Cuál fue la primera señal (milagro) que hizo Jesús en Caná de Galilea?", ["Multiplicar panes", "Convertir el agua en vino", "Caminar sobre el mar", "Sanar a un ciego"], 1, "Juan 2:1-11"],
-    ["Nuevo Testamento", "¿Con cuántos panes y peces alimentó Jesús a más de cinco mil personas?", ["2 panes y 5 peces", "5 panes y 2 peces", "7 panes y 3 peces", "12 panes y 2 peces"], 1, "Mateo 14:17-21"],
-    ["Nuevo Testamento", "¿Quién subió a un árbol sicómoro para poder ver a Jesús?", ["Bartimeo", "Zaqueo", "Nicodemo", "Lázaro"], 1, "Lucas 19:4"],
-    ["Nuevo Testamento", "¿A quién resucitó Jesús después de llevar cuatro días en el sepulcro?", ["Esteban", "Lázaro", "Jairo", "Pedro"], 1, "Juan 11:39-44"],
-    ["Nuevo Testamento", "¿Qué discípulo caminó brevemente sobre el agua hacia Jesús?", ["Juan", "Andrés", "Pedro", "Tomás"], 2, "Mateo 14:29"],
-    ["Nuevo Testamento", "¿En qué río fue bautizado Jesús por Juan el Bautista?", ["Río Éufrates", "Río Nilo", "Río Jordán", "Río Tigris"], 2, "Mateo 3:13"],
-    ["Nuevo Testamento", "¿Qué apóstol escribió la carta a los Filipenses donde dice 'Todo lo puedo en Cristo que me fortalece'?", ["Pedro", "Pablo", "Santiago", "Juan"], 1, "Filipenses 4:13"],
-    ["Parábolas", "En la parábola de la oveja perdida, ¿cuántas ovejas dejó el pastor en el desierto para buscar la perdida?", ["50", "99", "12", "70"], 1, "Lucas 15:4"],
-    ["Parábolas", "¿Sobre qué edificó su casa el hombre prudente según la enseñanza de Jesús?", ["Sobre la arena", "Sobre la roca", "Sobre el monte", "Sobre madera"], 1, "Mateo 7:24"],
-    ["Biblia General", "¿Cuál es el libro más largo de la Biblia en cantidad de capítulos (150)?", ["Génesis", "Isaías", "Salmos", "Proverbios"], 2, "Salmos 1-150"],
-    ["Biblia General", "¿Cuál es el mandamiento más grande según Jesús?", ["No hurtarás", "Amarás al Señor tu Dios con todo tu corazón", "Honrarás a tu padre y a tu madre", "Guardarás el día de reposo"], 1, "Mateo 22:37-38"],
-  ];
-  return items.map(([category, question, options, correctIndex, reference], i) => ({
-    id: `triv-${i + 1}`,
-    category,
-    question,
-    options,
-    correctIndex,
-    reference,
-  }));
-}
-
-function defaultWordDropBank(): WordDropEntry[] {
-  return [
-    { word: "ARCA DE NOE", hint: "Embarcación construida por fe (Génesis 6)" },
-    { word: "ZARZA ARDIENTE", hint: "Donde Dios llamó a Moisés (Éxodo 3)" },
-    { word: "BUEN SAMARITANO", hint: "Parábola sobre amar al prójimo (Lucas 10)" },
-    { word: "ESTRELLA DE BELEN", hint: "Guió a los sabios de oriente (Mateo 2)" },
-    { word: "HIJO PRODIGO", hint: "Regresó a los brazos de su padre (Lucas 15)" },
-    { word: "REINA ESTER", hint: "Intercedió con valentía por su pueblo" },
-    { word: "DAVID Y GOLIAT", hint: "La fe venció al gigante (1 Samuel 17)" },
-    { word: "PANES Y PECES", hint: "Milagro con cinco panes y dos peces" },
-    { word: "MONTE SINAI", hint: "Donde Moisés recibió la ley de Dios" },
-    { word: "SEMILLA DE MOSTAZA", hint: "Pequeña semilla comparada con la fe" },
-    { word: "OVEJA PERDIDA", hint: "El pastor la buscó con gozo (Lucas 15)" },
-    { word: "CASA SOBRE LA ROCA", hint: "Cimiento firme ante la tormenta" },
-    { word: "DANIEL EN EL FOSO", hint: "Dios cerró la boca de los leones" },
-    { word: "CORONA DE GLORIA", hint: "Promesa para los que perseveran fieles" },
-    { word: "ARPA DE DAVID", hint: "Instrumento de alabanza en Israel" },
-    { word: "MAR ROJO", hint: "Dios abrió camino en seco para Israel" },
-    { word: "PERLA PRECIOSA", hint: "Vale más que todo lo que tenemos" },
-    { word: "AGUAS VIVAS", hint: "Lo que Jesús ofreció junto al pozo" },
-    { word: "LAMPARA DE ACEITE", hint: "Vírgenes prudentes listas para el Señor" },
-    { word: "GRAN COMISION", hint: "Id y haced discípulos a todas las naciones" },
-  ];
 }
 
 function createDefaultState(): AppState {
@@ -238,9 +182,10 @@ function createDefaultState(): AppState {
   };
 
   const trivia: TriviaState = {
-    questions: defaultBiblicalTriviaQuestions(),
+    questions: ES_TRIVIA_150,
     currentIndex: 0,
     revealAnswer: false,
+    selectedIndex: null,
     timerSeconds: 25,
     timerRunning: false,
     timerStartedMs: 0,
@@ -258,7 +203,7 @@ function createDefaultState(): AppState {
     showHint: true,
     maxErrors: 6,
     guessedLetters: [],
-    bank: defaultWordDropBank(),
+    bank: ES_WORD_DROP_300,
     media: {},
   };
 
@@ -995,14 +940,25 @@ export async function handleWebCommand<T>(
     // ======================== TRIVIA ========================
     case "trivia_set_question":
       if (s.trivia.questions.length > 0) {
-        s.trivia.currentIndex = Math.max(
+        const nextIdx = Math.max(
           0,
           Math.min(Number(args.index || 0), s.trivia.questions.length - 1),
         );
+        if (nextIdx !== s.trivia.currentIndex) {
+          s.trivia.selectedIndex = null;
+        }
+        s.trivia.currentIndex = nextIdx;
       }
       s.trivia.revealAnswer = Boolean(args.revealAnswer);
       s.trivia.timerRunning = false;
       return saveAndBroadcast(s) as T;
+
+    case "trivia_select_answer": {
+      const sel = args.selectedIndex;
+      s.trivia.selectedIndex =
+        typeof sel === "number" && sel >= 0 && sel < 4 ? sel : null;
+      return saveAndBroadcast(s) as T;
+    }
 
     case "trivia_toggle_timer":
       s.trivia.timerSeconds = Math.max(5, Math.min(120, Number(args.timerSeconds || 25)));
@@ -1197,6 +1153,55 @@ export async function handleWebCommand<T>(
       if (m) m.winner = winner;
       propagateBracketWinner(s.bracket, rIdx, mIdx, winner);
       return saveAndBroadcast(s) as T;
+    }
+
+    case "reset_game_data": {
+      const game = String(args.game || "");
+      const clearEmpty = Boolean(args.clearEmpty);
+      const def = createDefaultState();
+      if (game === "entries") {
+        s.entries = clearEmpty ? [] : def.entries;
+        s.history = [];
+        s.roundCounter = 0;
+      } else if (game === "trivia") {
+        s.trivia = def.trivia;
+        if (clearEmpty) s.trivia.questions = [];
+      } else if (game === "word_drop") {
+        s.wordDrop = def.wordDrop;
+        if (clearEmpty) {
+          s.wordDrop.bank = [];
+          s.wordDrop.word = "";
+          s.wordDrop.hint = "";
+        }
+      } else if (game === "raffle") {
+        s.raffle = def.raffle;
+      } else if (game === "bingo") {
+        s.bingo = def.bingo;
+      } else if (game === "loteria") {
+        s.loteria = def.loteria;
+        if (clearEmpty) s.loteria.deck = [];
+      } else if (game === "bracket") {
+        s.bracket = def.bracket;
+      }
+      return saveAndBroadcast(s) as T;
+    }
+
+    case "reset_all_data": {
+      const clearEmpty = Boolean(args.clearEmpty);
+      const keepLang = s.settings.language || "es";
+      const next = createDefaultState();
+      next.settings.language = keepLang;
+      if (clearEmpty) {
+        next.entries = [];
+        next.history = [];
+        next.roundCounter = 0;
+        next.trivia.questions = [];
+        next.wordDrop.bank = [];
+        next.wordDrop.word = "";
+        next.wordDrop.hint = "";
+        next.loteria.deck = [];
+      }
+      return saveAndBroadcast(next) as T;
     }
 
     default:

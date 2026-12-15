@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { WordDropState } from "../types";
-import { playBallDropSound, playTickSound, playWinnerFanfare } from "../utils/audio";
+import { playBallDropSound, playRopeSnipSound, playWinnerFanfare } from "../utils/audio";
 import { assetUrl } from "../utils/platform";
+import { useI18n } from "../i18n";
 
 interface WordDropStageProps {
   wordDrop: WordDropState;
@@ -24,10 +25,11 @@ interface Particle {
 }
 
 function normalizeChar(ch: string): string {
-  return ch
+  const upper = ch.toUpperCase();
+  if (upper === "Ñ") return "Ñ";
+  return upper
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase();
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
 export const WordDropStage: React.FC<WordDropStageProps> = ({
@@ -37,6 +39,7 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
   shouldPlayAudio = false,
   confettiEnabled = true,
 }) => {
+  const { t } = useI18n();
   const { style, word, hint, maxErrors, guessedLetters } = wordDrop;
   const guessedSet = new Set(guessedLetters.map((l) => normalizeChar(l)));
   const normalizedWordChars = word.split("").map((c) => normalizeChar(c));
@@ -88,12 +91,26 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
       snipTimeRef.current = performance.now();
       swayVelRef.current += (errors % 2 === 0 ? 1 : -1) * 0.14;
       if (shouldPlayAudio) {
-        playTickSound("arcade-blip", 0.85);
+        playRopeSnipSound(0.88);
       }
       if (errors >= maxErrors) {
         dropProgressRef.current = 0;
         if (shouldPlayAudio) {
-          setTimeout(() => playBallDropSound(0.9), 260);
+          setTimeout(() => playBallDropSound(0.95), 240);
+        }
+        if (confettiEnabled) {
+          const splashColors =
+            style === "water"
+              ? ["#0ea5e9", "#38bdf8", "#bae6fd", "#ffffff"]
+              : style === "flour"
+              ? ["#f8fafc", "#e2e8f0", "#cbd5e1", "#ffffff"]
+              : ["#ffffff", "#fef3c7", "#ef4444", "#fde68a"];
+          confetti({
+            particleCount: isProjector ? 90 : 40,
+            spread: 95,
+            origin: { y: 0.38 },
+            colors: splashColors,
+          });
         }
       }
     } else if (errors === 0) {
@@ -482,24 +499,141 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
       /\.(mp4|webm|mov)(\?|$)/i.test(customMediaUrl));
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-between gap-2 overflow-hidden p-2 text-center">
+    <div
+      className={`flex h-full w-full flex-col items-center text-center ${
+        isPreview
+          ? "justify-start gap-1 overflow-y-auto px-1.5 py-1"
+          : "justify-between gap-2 overflow-hidden p-2"
+      }`}
+    >
       {/* Top status */}
-      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-        <span className="rounded-full bg-slate-800 px-3 py-1 font-semibold text-slate-300">
-          Cuerdas restantes: <strong className="text-amber-300">{remainingRopes}</strong> / {maxErrors}
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 text-xs">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold transition ${
+            !isWon && !isLost && remainingRopes <= 2
+              ? "animate-pulse bg-rose-950/90 text-rose-200 ring-1 ring-rose-500/60"
+              : "bg-slate-800 text-slate-300"
+          }`}
+        >
+          <span>
+            {t.ropesLeft}: <strong className="text-amber-300">{remainingRopes}</strong> / {maxErrors}
+          </span>
         </span>
         {wordDrop.showHint !== false && hint && (
           <span className="rounded-full bg-indigo-500/20 px-3 py-1 font-semibold text-indigo-200">
-            Pista: {hint}
+            {t.hintPrefix}: {hint}
           </span>
         )}
       </div>
 
+      {/* Realistic Braided Rope Rack (shown above 3D videos) */}
+      {customMediaUrl && (
+        <div
+          className={`relative mx-auto flex shrink-0 flex-col items-center justify-start ${
+            isPreview ? "w-52" : "w-80 sm:w-[420px]"
+          }`}
+        >
+          {/* Wooden / brass support beam */}
+          <div
+            className={`w-full rounded-full border border-amber-500/60 bg-gradient-to-b from-amber-700 via-amber-800 to-amber-950 shadow-md ${
+              isPreview ? "h-2" : "h-2.5"
+            }`}
+          />
+          <svg
+            viewBox={`0 0 ${maxErrors * 36} ${isPreview ? 24 : 52}`}
+            className="block w-full overflow-visible"
+            aria-label="Ropes"
+          >
+            {Array.from({ length: maxErrors }).map((_, i) => {
+              const cx = i * 36 + 18;
+              const h = isPreview ? 22 : 48;
+              const isCut = i < errors;
+              const isLastCut = i === errors - 1;
+              return (
+                <g key={i}>
+                  {/* Top brass ring */}
+                  <circle cx={cx} cy={2} r={3.2} fill="#facc15" stroke="#78350f" strokeWidth={1} />
+                  {!isCut ? (
+                    <>
+                      {/* Intact braided hemp rope */}
+                      <line
+                        x1={cx}
+                        y1={3}
+                        x2={cx}
+                        y2={h - 2}
+                        stroke="#d6b370"
+                        strokeWidth={5.2}
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1={cx}
+                        y1={3}
+                        x2={cx}
+                        y2={h - 2}
+                        stroke="#92622b"
+                        strokeWidth={4.8}
+                        strokeDasharray="4 4"
+                        strokeLinecap="round"
+                      />
+                      {/* Bottom knot */}
+                      <circle cx={cx} cy={h - 2} r={3} fill="#b45309" stroke="#fde68a" strokeWidth={0.7} />
+                    </>
+                  ) : (
+                    <>
+                      {/* Cut top stub */}
+                      <line
+                        x1={cx}
+                        y1={3}
+                        x2={cx - 1.5}
+                        y2={h * 0.34}
+                        stroke="#b89558"
+                        strokeWidth={4.8}
+                        strokeLinecap="round"
+                      />
+                      {/* Frayed fibers */}
+                      <line x1={cx - 1.5} y1={h * 0.34} x2={cx - 5} y2={h * 0.43} stroke="#fde68a" strokeWidth={1} />
+                      <line x1={cx - 1.5} y1={h * 0.34} x2={cx + 2.5} y2={h * 0.43} stroke="#d6b370" strokeWidth={1} />
+                      {/* Dropped lower stub */}
+                      <line
+                        x1={cx + 2}
+                        y1={h * 0.68}
+                        x2={cx + 1}
+                        y2={h}
+                        stroke="#92622b"
+                        strokeWidth={4.6}
+                        strokeLinecap="round"
+                        opacity={0.7}
+                      />
+                      {/* Scissors indicator on most recently cut rope */}
+                      {isLastCut && (
+                        <text
+                          x={cx}
+                          y={h * 0.56}
+                          textAnchor="middle"
+                          fontSize={isPreview ? 14 : 18}
+                          fill="#fb7185"
+                        >
+                          ✂
+                        </text>
+                      )}
+                    </>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+
       {/* 60 FPS Animated Stage OR Custom Gemini Image/Video */}
       <div
         ref={canvasContainerRef}
-        className={`relative flex w-full items-center justify-center ${
-          isPreview ? "h-44" : "min-h-0 flex-1"
+        className={`relative flex w-full items-center justify-center overflow-hidden rounded-2xl transition ${
+          isPreview ? "h-24 shrink-0" : "min-h-0 flex-1"
+        } ${
+          !isWon && !isLost && remainingRopes <= 2
+            ? "ring-2 ring-rose-500/70 shadow-lg shadow-rose-500/25"
+            : ""
         }`}
       >
         {customMediaUrl ? (
@@ -511,13 +645,13 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
               loop={!isLost && !isWon}
               muted={!isProjector}
               playsInline
-              className="max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
+              className="h-full max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
             />
           ) : (
             <img
               src={customMediaUrl}
               alt="Escena"
-              className="max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
+              className="h-full max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
             />
           )
         ) : (
@@ -530,7 +664,7 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
       </div>
 
       {/* Word Tiles */}
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-2">
         {word.split(" ").map((segment, wIdx) => (
           <div key={wIdx} className="flex flex-wrap justify-center gap-1">
             {segment.split("").map((ch, cIdx) => {
@@ -540,14 +674,14 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
               return (
                 <span
                   key={`${wIdx}-${cIdx}`}
-                  className={`inline-flex items-center justify-center rounded-lg border-b-2 font-black ${
+                  className={`inline-flex items-center justify-center rounded-lg border-b-2 font-black transition-all ${
                     isPreview ? "h-7 w-6 text-sm" : "h-12 w-10 text-2xl"
                   } ${
                     revealed
                       ? isLost && !guessedSet.has(norm)
                         ? "border-rose-400 bg-rose-500/20 text-rose-300"
-                        : "border-indigo-400 bg-slate-800 text-white"
-                      : "border-slate-500 bg-slate-900/80 text-transparent"
+                        : "border-emerald-400 bg-emerald-600/25 text-white"
+                      : "border-slate-500 bg-slate-900/90 text-slate-500"
                   }`}
                 >
                   {revealed ? ch : "_"}
@@ -561,18 +695,18 @@ export const WordDropStage: React.FC<WordDropStageProps> = ({
       {/* Win / Loss Banner */}
       {(isWon || isLost) && (
         <div
-          className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${
+          className={`shrink-0 rounded-full px-4 py-1 text-xs font-black uppercase ${
             isWon ? "bg-emerald-500 text-slate-950" : "bg-rose-600 text-white"
           }`}
         >
-          {isWon ? "¡Palabra completada! ¡Ganaron!" : `¡${payloadLabel} Se cortaron todas las cuerdas`}
+          {isWon ? t.wordCompletedBanner : `¡${payloadLabel} ${t.wordLostBanner}`}
         </div>
       )}
 
       {/* Wrong letters */}
       {wrongLetters.length > 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-1">
-          <span className="text-[11px] text-slate-400">Errores:</span>
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-1">
+          <span className="text-[11px] text-slate-400">{t.missesLabel}:</span>
           {wrongLetters.map((l) => (
             <span
               key={l}

@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import confetti from "canvas-confetti";
 import { Trophy, EyeOff, Trash2, Check } from "lucide-react";
+import { useI18n } from "../i18n";
 
 interface WinnerModalProps {
   winnerLabel: string;
@@ -23,6 +24,7 @@ export const WinnerModal: React.FC<WinnerModalProps> = ({
   isProjector,
   onDismiss,
 }) => {
+  const { tr } = useI18n();
   useEffect(() => {
     if (!confettiEnabled || !isProjector) return;
 
@@ -62,7 +64,9 @@ export const WinnerModal: React.FC<WinnerModalProps> = ({
         </div>
 
         <p className="text-xs font-semibold tracking-widest text-slate-400 uppercase">
-          Ronda #{round} {ticketNumber ? `· Boleto #${String(ticketNumber).padStart(3, "0")}` : ""} · Ganador
+          {tr("Ronda", "Round", "Rodada")} #{round}{" "}
+          {ticketNumber ? `· ${tr("Boleto", "Ticket", "Bilhete")} #${String(ticketNumber).padStart(3, "0")}` : ""}{" "}
+          · {tr("Ganador", "Winner", "Vencedor")}
         </p>
 
         {prize && (
@@ -86,21 +90,21 @@ export const WinnerModal: React.FC<WinnerModalProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
             >
               <Check className="h-4 w-4" />
-              Conservar
+              {tr("Conservar", "Keep", "Manter")}
             </button>
             <button
               onClick={() => onDismiss("hide")}
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-500"
             >
               <EyeOff className="h-4 w-4" />
-              Ocultar
+              {tr("Ocultar", "Hide", "Ocultar")}
             </button>
             <button
               onClick={() => onDismiss("remove")}
               className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-500"
             >
               <Trash2 className="h-4 w-4" />
-              Eliminar
+              {tr("Eliminar", "Remove", "Remover")}
             </button>
           </div>
         )}

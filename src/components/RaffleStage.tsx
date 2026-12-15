@@ -3,6 +3,7 @@ import confetti from "canvas-confetti";
 import { Ticket, Trophy, Droplets } from "lucide-react";
 import { RaffleState } from "../types";
 import { playTickSound, playWinnerFanfare } from "../utils/audio";
+import { useI18n } from "../i18n";
 
 interface RaffleStageProps {
   raffle: RaffleState;
@@ -35,6 +36,7 @@ export const RaffleStage: React.FC<RaffleStageProps> = ({
   confettiEnabled = true,
   onDrawComplete,
 }) => {
+  const { tr } = useI18n();
   const [displayNum, setDisplayNum] = useState<number | null>(raffle.currentNumber ?? null);
   const completedDrawIdRef = useRef<number>(0);
   const celebratedDrawIdRef = useRef<number>(0);
@@ -135,12 +137,16 @@ export const RaffleStage: React.FC<RaffleStageProps> = ({
       {/* Header info */}
       <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
         <span className="rounded-full bg-slate-800/90 px-3 py-1 font-semibold text-slate-300">
-          Rango: {raffle.minNumber} al {raffle.maxNumber}
+          {tr("Rango", "Range", "Faixa")}: {raffle.minNumber} - {raffle.maxNumber}
         </span>
         <span className="rounded-full bg-indigo-500/20 px-3 py-1 font-semibold text-indigo-300">
           {targetPos === 1
-            ? "Gana el 1.º en salir"
-            : `Gana el ${targetPos}.º en salir (Intento ${raffle.currentAttempt} / ${targetPos})`}
+            ? tr("Gana el 1.º en salir", "1st number drawn wins", "1º número sorteado ganha")
+            : tr(
+                `Gana el ${targetPos}.º en salir (Intento ${raffle.currentAttempt} / ${targetPos})`,
+                `#${targetPos} drawn wins (Attempt ${raffle.currentAttempt} / ${targetPos})`,
+                `${targetPos}º sorteado ganha (Tentativa ${raffle.currentAttempt} / ${targetPos})`,
+              )}
         </span>
       </div>
 
@@ -163,21 +169,25 @@ export const RaffleStage: React.FC<RaffleStageProps> = ({
         {showResultBadge && raffle.currentIsWinner && (
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 text-xs font-black text-slate-950 uppercase">
             <Trophy className="h-3.5 w-3.5" />
-            ¡Número Ganador!
+            {tr("¡Número Ganador!", "Winning Number!", "Número Vencedor!")}
           </div>
         )}
 
         {showResultBadge && !raffle.currentIsWinner && (
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-sky-500/20 px-3 py-1 text-xs font-bold text-sky-300">
             <Droplets className="h-3.5 w-3.5" />
-            ¡Al agua! · Descartado ({raffle.requeueDiscarded ? "regresa al sorteo" : "eliminado"})
+            {tr("¡Al agua! · Descartado", "Discarded", "Descartado")} (
+            {raffle.requeueDiscarded
+              ? tr("regresa al sorteo", "re-entered in draw", "volta ao sorteio")
+              : tr("eliminado", "removed", "eliminado")}
+            )
           </div>
         )}
 
         {!showResultBadge && !raffle.isDrawing && (
           <div className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
             <Ticket className="h-4 w-4 text-indigo-400" />
-            Listo para sortear
+            {tr("Listo para sortear", "Ready to draw", "Pronto para sortear")}
           </div>
         )}
 
@@ -195,7 +205,9 @@ export const RaffleStage: React.FC<RaffleStageProps> = ({
       {/* Discarded in current round */}
       {raffle.discardedInRound.length > 0 && (
         <div className="flex max-w-xl flex-wrap items-center justify-center gap-1.5">
-          <span className="text-[11px] font-semibold text-slate-400">Descartados:</span>
+          <span className="text-[11px] font-semibold text-slate-400">
+            {tr("Descartados:", "Discarded:", "Descartados:")}
+          </span>
           {raffle.discardedInRound.map((n, idx) => (
             <span
               key={`${n}-${idx}`}

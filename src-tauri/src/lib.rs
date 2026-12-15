@@ -339,7 +339,22 @@ fn load_persisted_state(app: &AppHandle) -> AppState {
                 app_state.secret_santa = persisted.secret_santa;
                 app_state.raffle = persisted.raffle;
                 app_state.trivia = persisted.trivia;
+                // Auto-upgrade old 20- or 150-question default bank to the new 250-question bank
+                if app_state.settings.language == "es"
+                    && (app_state.trivia.questions.len() == 20
+                        || app_state.trivia.questions.len() == 150)
+                    && app_state.trivia.questions.iter().all(|q| q.id.starts_with("triv-"))
+                {
+                    app_state.trivia.questions = games::default_biblical_trivia_questions();
+                    app_state.trivia.current_index = 0;
+                    app_state.trivia.reveal_answer = false;
+                    app_state.trivia.selected_index = None;
+                }
                 app_state.word_drop = persisted.word_drop;
+                // Auto-upgrade old 20-word default bank to the new 299-entry bank
+                if app_state.settings.language == "es" && app_state.word_drop.bank.len() == 20 {
+                    app_state.word_drop.bank = games::default_word_drop_bank();
+                }
                 app_state.bracket = persisted.bracket;
             }
         }
@@ -1265,10 +1280,30 @@ fn trivia_set_question(
     let snapshot = {
         let mut data = state.lock().map_err(|e| e.to_string())?;
         if !data.trivia.questions.is_empty() {
-            data.trivia.current_index = index.min(data.trivia.questions.len() - 1);
+            let next_idx = index.min(data.trivia.questions.len() - 1);
+            if next_idx != data.trivia.current_index {
+                data.trivia.selected_index = None;
+            }
+            data.trivia.current_index = next_idx;
         }
         data.trivia.reveal_answer = reveal_answer;
         data.trivia.timer_running = false;
+        save_persisted_state(&app, &data);
+        data.clone()
+    };
+    broadcast_state(&app, &snapshot);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+fn trivia_select_answer(
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<AppState>>,
+    selected_index: Option<usize>,
+) -> Result<AppState, String> {
+    let snapshot = {
+        let mut data = state.lock().map_err(|e| e.to_string())?;
+        data.trivia.selected_index = selected_index.filter(|&i| i < 4);
         save_persisted_state(&app, &data);
         data.clone()
     };
@@ -1582,6 +1617,95 @@ fn bracket_advance_winner(
     Ok(snapshot)
 }
 
+#[tauri::command]
+fn reset_game_data(
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<AppState>>,
+    game: String,
+    clear_empty: bool,
+) -> Result<AppState, String> {
+    let snapshot = {
+        let mut data = state.lock().map_err(|e| e.to_string())?;
+        let def = AppState::default();
+        match game.as_str() {
+            "entries" => {
+                if clear_empty {
+                    data.entries.clear();
+                    data.history.clear();
+                    data.round_counter = 0;
+                } else {
+                    data.entries = def.entries;
+                    data.history.clear();
+                    data.round_counter = 0;
+                }
+            }
+            "trivia" => {
+                data.trivia = def.trivia;
+                if clear_empty {
+                    data.trivia.questions.clear();
+                }
+            }
+            "word_drop" => {
+                data.word_drop = def.word_drop;
+                if clear_empty {
+                    data.word_drop.bank.clear();
+                    data.word_drop.word.clear();
+                    data.word_drop.hint.clear();
+                }
+            }
+            "raffle" => {
+                data.raffle = def.raffle;
+            }
+            "bingo" => {
+                data.bingo = def.bingo;
+            }
+            "loteria" => {
+                data.loteria = def.loteria;
+                if clear_empty {
+                    data.loteria.deck.clear();
+                }
+            }
+            "bracket" => {
+                data.bracket = def.bracket;
+            }
+            _ => return Err("Juego no válido.".to_string()),
+        }
+        save_persisted_state(&app, &data);
+        data.clone()
+    };
+    broadcast_state(&app, &snapshot);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+fn reset_all_data(
+    app: AppHandle,
+    state: tauri::State<'_, Mutex<AppState>>,
+    clear_empty: bool,
+) -> Result<AppState, String> {
+    let snapshot = {
+        let mut data = state.lock().map_err(|e| e.to_string())?;
+        let keep_lang = data.settings.language.clone();
+        let mut next = AppState::default();
+        next.settings.language = keep_lang;
+        if clear_empty {
+            next.entries.clear();
+            next.history.clear();
+            next.round_counter = 0;
+            next.trivia.questions.clear();
+            next.word_drop.bank.clear();
+            next.word_drop.word.clear();
+            next.word_drop.hint.clear();
+            next.loteria.deck.clear();
+        }
+        *data = next;
+        save_persisted_state(&app, &data);
+        data.clone()
+    };
+    broadcast_state(&app, &snapshot);
+    Ok(snapshot)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1638,6 +1762,7 @@ pub fn run() {
             raffle_finish_draw,
             raffle_reset,
             trivia_set_question,
+            trivia_select_answer,
             trivia_toggle_timer,
             trivia_update_teams,
             trivia_add_question,
@@ -1651,6 +1776,8 @@ pub fn run() {
             bracket_generate_teams,
             bracket_generate_tournament,
             bracket_advance_winner,
+            reset_game_data,
+            reset_all_data,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

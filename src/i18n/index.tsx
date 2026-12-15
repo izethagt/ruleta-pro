@@ -30,12 +30,14 @@ interface I18nContextValue {
   lang: AppLanguage;
   t: TranslationDict;
   setLang: (lang: AppLanguage) => void;
+  tr: (esText: string, enText: string, ptText: string) => string;
 }
 
 const I18nContext = createContext<I18nContextValue>({
   lang: "es",
   t: es,
   setLang: () => {},
+  tr: (esText) => esText,
 });
 
 export const I18nProvider: React.FC<{
@@ -44,8 +46,10 @@ export const I18nProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ lang, setLang, children }) => {
   const safeLang: AppLanguage = DICTS[lang] ? lang : "es";
+  const tr = (esText: string, enText: string, ptText: string) =>
+    safeLang === "en" ? enText : safeLang === "pt" ? ptText : esText;
   return (
-    <I18nContext.Provider value={{ lang: safeLang, t: DICTS[safeLang], setLang }}>
+    <I18nContext.Provider value={{ lang: safeLang, t: DICTS[safeLang], setLang, tr }}>
       {children}
     </I18nContext.Provider>
   );

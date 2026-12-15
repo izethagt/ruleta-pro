@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { invokeBackend as invoke } from "../utils/platform";
+import { useI18n } from "../i18n";
 import {
   Play,
   Pause,
@@ -79,6 +80,7 @@ function verifyLoteriaBoardClient(
 
 export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError }) => {
   const { bingo } = state;
+  const { tr } = useI18n();
   const [autoPlay, setAutoPlay] = useState(false);
   const [autoSeconds, setAutoSeconds] = useState(5);
   const [verifyInput, setVerifyInput] = useState("");
@@ -134,7 +136,7 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
           >
             <Play className="h-4 w-4 fill-current" />
-            Sacar Bola [Espacio]
+            {tr("Sacar Bola [Espacio]", "Draw Ball [Space]", "Tirar Bola [Espaço]")}
           </button>
 
           <button
@@ -146,7 +148,7 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
             }`}
           >
             {autoPlay ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {autoPlay ? "Pausar Auto" : "Auto"}
+            {autoPlay ? tr("Pausar Auto", "Pause Auto", "Pausar Auto") : "Auto"}
           </button>
 
           <select
@@ -169,14 +171,14 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
           className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-slate-700"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Reiniciar
+          {tr("Reiniciar", "Reset", "Reiniciar")}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
           <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-            Variante de Bingo
+            {tr("Variante de Bingo", "Bingo Variant", "Variante de Bingo")}
           </label>
           <div className="flex gap-2">
             {(["75", "90"] as const).map((v) => (
@@ -192,7 +194,7 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
                     : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                 }`}
               >
-                {v} Bolas
+                {v} {tr("Bolas", "Balls", "Bolas")}
               </button>
             ))}
           </div>
@@ -200,7 +202,7 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
           <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-            Figura / Patrón a ganar
+            {tr("Figura / Patrón a ganar", "Winning Pattern", "Padrão vencedor")}
           </label>
           <select
             value={bingo.pattern}
@@ -212,10 +214,10 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
             }
             className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
           >
-            <option value="Línea">Línea</option>
-            <option value="4 Esquinas">4 Esquinas</option>
-            <option value="Letra X">Letra X</option>
-            <option value="Cartón Llena">Cartón Llena</option>
+            <option value="Línea">{tr("Línea", "Line", "Linha")}</option>
+            <option value="4 Esquinas">{tr("4 Esquinas", "4 Corners", "4 Cantos")}</option>
+            <option value="Letra X">{tr("Letra X", "Letter X", "Letra X")}</option>
+            <option value="Cartón Llena">{tr("Cartón Llena", "Full Card", "Cartela Cheia")}</option>
           </select>
         </div>
       </div>
@@ -223,7 +225,7 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
         <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-200">
           <Volume2 className="h-4 w-4 text-indigo-400" />
-          Cantar bolas por voz (TTS offline)
+          {tr("Cantar bolas por voz (TTS offline)", "Call balls aloud (TTS)", "Cantar bolas por voz (TTS)")}
           <input
             type="checkbox"
             checked={bingo.voiceEnabled}
@@ -388,6 +390,7 @@ export const BingoControlPanel: React.FC<GameModePanelProps> = ({ state, onError
 
 export const LoteriaControlPanel: React.FC<GameModePanelProps> = ({ state, onError }) => {
   const { loteria } = state;
+  const { tr } = useI18n();
   const [autoPlay, setAutoPlay] = useState(false);
   const [autoSeconds, setAutoSeconds] = useState(4);
   const [newCardName, setNewCardName] = useState("");
@@ -461,7 +464,9 @@ export const LoteriaControlPanel: React.FC<GameModePanelProps> = ({ state, onErr
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
           >
             <Play className="h-4 w-4 fill-current" />
-            {loteria.variant === "cards" ? "Siguiente Carta [Espacio]" : "Sortear Cifra [Espacio]"}
+            {loteria.variant === "cards"
+              ? tr("Siguiente Carta [Espacio]", "Next Card [Space]", "Próxima Carta [Espaço]")
+              : tr("Sortear Cifra [Espacio]", "Draw Digit [Space]", "Sortear Número [Espaço]")}
           </button>
 
           <button
@@ -473,7 +478,7 @@ export const LoteriaControlPanel: React.FC<GameModePanelProps> = ({ state, onErr
             }`}
           >
             {autoPlay ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {autoPlay ? "Pausar" : "Auto"}
+            {autoPlay ? tr("Pausar", "Pause", "Pausar") : "Auto"}
           </button>
 
           <select
@@ -496,7 +501,7 @@ export const LoteriaControlPanel: React.FC<GameModePanelProps> = ({ state, onErr
           className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-slate-700"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Reiniciar
+          {tr("Reiniciar", "Reset", "Reiniciar")}
         </button>
       </div>
 
@@ -510,7 +515,7 @@ export const LoteriaControlPanel: React.FC<GameModePanelProps> = ({ state, onErr
               : "text-slate-300 hover:bg-slate-800"
           }`}
         >
-          Lotería de Cartas (54 tradicionales)
+          {tr("Lotería de Cartas (54 cartas)", "Card Loteria (54 cards)", "Loteria de Cartas (54 cartas)")}
         </button>
         <button
           onClick={() => void invoke("loteria_set_variant", { variant: "numbers" })}
@@ -520,14 +525,14 @@ export const LoteriaControlPanel: React.FC<GameModePanelProps> = ({ state, onErr
               : "text-slate-300 hover:bg-slate-800"
           }`}
         >
-          Lotería Numérica / Cifras
+          {tr("Lotería Numérica / Cifras", "Number Loteria / Digits", "Loteria Numérica")}
         </button>
       </div>
 
       <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 p-3.5 text-xs font-medium text-slate-200">
         <span className="flex items-center gap-2">
           <Volume2 className="h-4 w-4 text-indigo-400" />
-          Cantar cartas / números por voz (TTS)
+          {tr("Cantar cartas / números por voz (TTS)", "Call cards / numbers aloud (TTS)", "Cantar cartas / números por voz (TTS)")}
         </span>
         <input
           type="checkbox"
@@ -1153,6 +1158,7 @@ export const SecretSantaControlPanel: React.FC<GameModePanelProps> = ({ state, o
 
 export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onError }) => {
   const { raffle } = state;
+  const { tr } = useI18n();
 
   const totalRange =
     raffle.maxNumber >= raffle.minNumber ? raffle.maxNumber - raffle.minNumber + 1 : 0;
@@ -1180,11 +1186,13 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Play className="h-4 w-4 fill-current" />
-            {raffle.isDrawing ? "Sorteando..." : "Sortear Número [Espacio]"}
+            {raffle.isDrawing
+              ? tr("Sorteando...", "Drawing...", "Sorteando...")
+              : tr("Sortear Número [Espacio]", "Draw Number [Space]", "Sortear Número [Espaço]")}
           </button>
 
           <span className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-300">
-            Disponibles: {availableCount} / {totalRange}
+            {tr("Disponibles", "Available", "Disponíveis")}: {availableCount} / {totalRange}
           </span>
         </div>
 
@@ -1194,14 +1202,14 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
           className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-slate-700 disabled:opacity-50"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Reiniciar Rifa
+          {tr("Reiniciar Rifa", "Reset Raffle", "Reiniciar Rifa")}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-xs font-semibold text-slate-300">
-            Número inicial (Mínimo)
+            {tr("Número inicial (Mínimo)", "Start number (Min)", "Número inicial (Mínimo)")}
           </label>
           <input
             type="number"
@@ -1213,7 +1221,7 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
         </div>
         <div>
           <label className="mb-1 block text-xs font-semibold text-slate-300">
-            Cantidad máxima de números
+            {tr("Cantidad máxima de números", "Maximum number", "Número máximo")}
           </label>
           <input
             type="number"
@@ -1230,9 +1238,15 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
       <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold text-white">¿Qué número gana en cada ronda?</p>
+            <p className="text-xs font-semibold text-white">
+              {tr("¿Qué número gana en cada ronda?", "Which draw position wins each round?", "Qual posição ganha em cada rodada?")}
+            </p>
             <p className="text-[11px] text-slate-400">
-              Por ejemplo: si eliges 3.º, los primeros 2 salen descartados ("al agua") y el 3.º gana
+              {tr(
+                "Por ejemplo: si eliges 3.º, los primeros 2 salen descartados (\"al agua\") y el 3.º gana",
+                "For example: if you choose #3, the first 2 are discarded and the 3rd number wins",
+                "Por exemplo: se escolher 3º, os 2 primeiros são descartados e o 3º ganha",
+              )}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -1267,9 +1281,15 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
       <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold text-white">Números descartados ("al agua")</p>
+            <p className="text-xs font-semibold text-white">
+              {tr("Números descartados (\"al agua\")", "Discarded numbers", "Números descartados")}
+            </p>
             <p className="text-[11px] text-slate-400">
-              Decide si los números que salen antes del ganador regresan al sorteo o se eliminan
+              {tr(
+                "Decide si los números que salen antes del ganador regresan al sorteo o se eliminan",
+                "Choose whether numbers drawn before the winner return to the pool or are removed",
+                "Escolha se os números sorteados antes do vencedor voltam ao sorteio ou são removidos",
+              )}
             </p>
           </div>
           <div className="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5">
@@ -1282,7 +1302,7 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              Eliminar del sorteo
+              {tr("Eliminar del sorteo", "Remove from draw", "Remover do sorteio")}
             </button>
             <button
               type="button"
@@ -1293,7 +1313,7 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              Reingresar al sorteo
+              {tr("Reingresar al sorteo", "Re-enter in draw", "Voltar ao sorteio")}
             </button>
           </div>
         </div>
@@ -1301,10 +1321,18 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
         <label className="flex cursor-pointer items-center justify-between border-t border-slate-800/80 pt-2.5">
           <div>
             <p className="text-xs font-medium text-slate-200">
-              Excluir números que ya ganaron en rondas anteriores
+              {tr(
+                "Excluir números que ya ganaron en rondas anteriores",
+                "Exclude numbers that won in previous rounds",
+                "Excluir números que já ganharam em rodadas anteriores",
+              )}
             </p>
             <p className="text-[11px] text-slate-400">
-              Evita que un mismo número vuelva a ganar un segundo premio
+              {tr(
+                "Evita que un mismo número vuelva a ganar un segundo premio",
+                "Prevents the same number from winning twice",
+                "Evita que o mesmo número ganhe duas vezes",
+              )}
             </p>
           </div>
           <input
@@ -1318,7 +1346,9 @@ export const RaffleControlPanel: React.FC<GameModePanelProps> = ({ state, onErro
 
       <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3.5">
         <div className="mb-1.5 flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-300">Duración del suspenso al sortear</span>
+          <span className="font-semibold text-slate-300">
+            {tr("Duración del suspenso al sortear", "Draw suspense duration", "Duração do suspense ao sortear")}
+          </span>
           <span className="font-bold text-indigo-400">
             {(raffle.animationDurationMs / 1000).toFixed(1)} s
           </span>

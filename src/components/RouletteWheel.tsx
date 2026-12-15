@@ -225,15 +225,67 @@ export const RouletteWheel: React.FC<RouletteWheelProps> = ({
 
     ctx.restore(); // end wheel rotation
 
-    // Metallic rim ring
+    // Subtle radial gloss overlay on wheel face for stage depth
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, wheelRadius, 0, Math.PI * 2);
+    const glossGrad = ctx.createRadialGradient(
+      cx - wheelRadius * 0.28,
+      cy - wheelRadius * 0.28,
+      wheelRadius * 0.05,
+      cx,
+      cy,
+      wheelRadius
+    );
+    glossGrad.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+    glossGrad.addColorStop(0.55, "rgba(255, 255, 255, 0.02)");
+    glossGrad.addColorStop(1, "rgba(2, 6, 23, 0.28)");
+    ctx.fillStyle = glossGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // Metallic rim ring with subtle gold-chrome sheen
+    const rimGrad = ctx.createLinearGradient(
+      cx - outerRadius,
+      cy - outerRadius,
+      cx + outerRadius,
+      cy + outerRadius
+    );
+    rimGrad.addColorStop(0, "#1e293b");
+    rimGrad.addColorStop(0.5, "#0f172a");
+    rimGrad.addColorStop(1, "#334155");
+
     ctx.beginPath();
     ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
     ctx.arc(cx, cy, wheelRadius, 0, Math.PI * 2, true);
-    ctx.fillStyle = "#0f172a";
+    ctx.fillStyle = rimGrad;
     ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
     ctx.lineWidth = Math.max(1.5, size * 0.005);
     ctx.stroke();
+
+    // Chasing LED bulbs around outer bezel
+    const bulbCount = 24;
+    const bulbRadius = (wheelRadius + outerRadius) / 2;
+    const bulbPhase = Math.floor(angle * 4);
+    for (let i = 0; i < bulbCount; i++) {
+      const ba = (i * Math.PI * 2) / bulbCount;
+      const bx = cx + Math.cos(ba) * bulbRadius;
+      const by = cy + Math.sin(ba) * bulbRadius;
+      const lit = (i + bulbPhase) % 2 === 0;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(bx, by, Math.max(1.8, size * (lit ? 0.007 : 0.005)), 0, Math.PI * 2);
+      if (lit) {
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = "#fef08a";
+      } else {
+        ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
+      }
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Center hub / logo
     const hubRadius = Math.max(18, size * 0.085);

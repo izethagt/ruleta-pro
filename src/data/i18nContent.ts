@@ -1,27 +1,6 @@
 import type { AppLanguage, TriviaQuestion, WordDropEntry } from "../types";
-
-const ES_TRIVIA: Array<[string, string, [string, string, string, string], number, string]> = [
-  ["Antiguo Testamento", "¿Cuántos días y noches llovió sobre la tierra durante el diluvio?", ["7 días", "40 días", "12 días", "100 días"], 1, "Génesis 7:12"],
-  ["Antiguo Testamento", "¿Con qué arma derrotó David al gigante Goliat?", ["Una espada", "Una lanza", "Una honda y una piedra", "Un arco"], 2, "1 Samuel 17:49-50"],
-  ["Antiguo Testamento", "¿Qué pidió el rey Salomón a Dios cuando Él le dijo que pidiera lo que quisiera?", ["Larga vida", "Riquezas", "Un corazón entendido (sabiduría)", "Victoria en la guerra"], 2, "1 Reyes 3:9"],
-  ["Antiguo Testamento", "¿Cuántos días estuvo Jonás en el vientre del gran pez?", ["1 día", "3 días y 3 noches", "7 días", "40 días"], 1, "Jonás 1:17"],
-  ["Antiguo Testamento", "¿En qué monte recibió Moisés las tablas de los Diez Mandamientos?", ["Monte Carmelo", "Monte Sinaí", "Monte de los Olivos", "Monte Ararat"], 1, "Éxodo 19:20; 31:18"],
-  ["Antiguo Testamento", "¿Qué señal puso Dios en las nubes como pacto de no volver a destruir la tierra con diluvio?", ["Una estrella", "Un arcoíris", "Una columna de fuego", "Una paloma"], 1, "Génesis 9:13"],
-  ["Antiguo Testamento", "¿Quién fue echado al foso de los leones por orar a Dios?", ["José", "Daniel", "Elías", "Jeremías"], 1, "Daniel 6:16"],
-  ["Antiguo Testamento", "¿Qué reina intercedió con valentía ante el rey Asuero para salvar al pueblo judío?", ["Rut", "Ester", "Débora", "Sara"], 1, "Ester 7:3"],
-  ["Nuevo Testamento", "¿En qué ciudad nació Jesús?", ["Nazaret", "Jerusalén", "Belén", "Capernaúm"], 2, "Mateo 2:1; Lucas 2:4-7"],
-  ["Nuevo Testamento", "¿Cuál fue la primera señal (milagro) que hizo Jesús en Caná de Galilea?", ["Multiplicar panes", "Convertir el agua en vino", "Caminar sobre el mar", "Sanar a un ciego"], 1, "Juan 2:1-11"],
-  ["Nuevo Testamento", "¿Con cuántos panes y peces alimentó Jesús a más de cinco mil personas?", ["2 panes y 5 peces", "5 panes y 2 peces", "7 panes y 3 peces", "12 panes y 2 peces"], 1, "Mateo 14:17-21"],
-  ["Nuevo Testamento", "¿Quién subió a un árbol sicómoro para poder ver a Jesús?", ["Bartimeo", "Zaqueo", "Nicodemo", "Lázaro"], 1, "Lucas 19:4"],
-  ["Nuevo Testamento", "¿A quién resucitó Jesús después de llevar cuatro días en el sepulcro?", ["Esteban", "Lázaro", "Jairo", "Pedro"], 1, "Juan 11:39-44"],
-  ["Nuevo Testamento", "¿Qué discípulo caminó brevemente sobre el agua hacia Jesús?", ["Juan", "Andrés", "Pedro", "Tomás"], 2, "Mateo 14:29"],
-  ["Nuevo Testamento", "¿En qué río fue bautizado Jesús por Juan el Bautista?", ["Río Éufrates", "Río Nilo", "Río Jordán", "Río Tigris"], 2, "Mateo 3:13"],
-  ["Nuevo Testamento", "¿Qué apóstol escribió la carta a los Filipenses donde dice 'Todo lo puedo en Cristo que me fortalece'?", ["Pedro", "Pablo", "Santiago", "Juan"], 1, "Filipenses 4:13"],
-  ["Parábolas", "En la parábola de la oveja perdida, ¿cuántas ovejas dejó el pastor en el desierto para buscar la perdida?", ["50", "99", "12", "70"], 1, "Lucas 15:4"],
-  ["Parábolas", "¿Sobre qué edificó su casa el hombre prudente según la enseñanza de Jesús?", ["Sobre la arena", "Sobre la roca", "Sobre el monte", "Sobre madera"], 1, "Mateo 7:24"],
-  ["Biblia General", "¿Cuál es el libro más largo de la Biblia en cantidad de capítulos (150)?", ["Génesis", "Isaías", "Salmos", "Proverbios"], 2, "Salmos 1-150"],
-  ["Biblia General", "¿Cuál es el mandamiento más grande según Jesús?", ["No hurtarás", "Amarás al Señor tu Dios con todo tu corazón", "Honrarás a tu padre y a tu madre", "Guardarás el día de reposo"], 1, "Mateo 22:37-38"],
-];
+import { ES_TRIVIA_150 } from "./triviaEs150";
+import { ES_WORD_DROP_300 } from "./wordDropEs300";
 
 const EN_TRIVIA: Array<[string, string, [string, string, string, string], number, string]> = [
   ["Old Testament", "How many days and nights did it rain during the great flood?", ["7 days", "40 days", "12 days", "100 days"], 1, "Genesis 7:12"],
@@ -70,7 +49,8 @@ const PT_TRIVIA: Array<[string, string, [string, string, string, string], number
 ];
 
 export function getTriviaSampleBank(lang: AppLanguage): TriviaQuestion[] {
-  const source = lang === "en" ? EN_TRIVIA : lang === "pt" ? PT_TRIVIA : ES_TRIVIA;
+  if (lang === "es") return ES_TRIVIA_150;
+  const source = lang === "en" ? EN_TRIVIA : PT_TRIVIA;
   return source.map(([category, question, options, correctIndex, reference], i) => ({
     id: `triv-${lang}-${i + 1}`,
     category,
@@ -153,7 +133,7 @@ const PT_WORDS: WordDropEntry[] = [
 export function getWordDropSampleBank(lang: AppLanguage): WordDropEntry[] {
   if (lang === "en") return EN_WORDS;
   if (lang === "pt") return PT_WORDS;
-  return ES_WORDS;
+  return ES_WORD_DROP_300;
 }
 
 export function isBuiltInTriviaBank(questions: TriviaQuestion[]): boolean {
@@ -162,7 +142,7 @@ export function isBuiltInTriviaBank(questions: TriviaQuestion[]): boolean {
 }
 
 const ALL_BUILTIN_WORDS = new Set(
-  [...ES_WORDS, ...EN_WORDS, ...PT_WORDS].map((w) => w.word.toUpperCase()),
+  [...ES_WORDS, ...ES_WORD_DROP_300, ...EN_WORDS, ...PT_WORDS].map((w) => w.word.toUpperCase()),
 );
 
 export function isBuiltInWordDropBank(bank: WordDropEntry[]): boolean {

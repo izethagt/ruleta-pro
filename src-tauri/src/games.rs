@@ -772,6 +772,8 @@ pub struct TriviaState {
     pub questions: Vec<TriviaQuestion>,
     pub current_index: usize,
     pub reveal_answer: bool,
+    #[serde(default)]
+    pub selected_index: Option<usize>,
     pub timer_seconds: u32,
     pub timer_running: bool,
     pub timer_started_ms: u64,
@@ -779,46 +781,7 @@ pub struct TriviaState {
 }
 
 pub fn default_biblical_trivia_questions() -> Vec<TriviaQuestion> {
-    let items: [(&str, &str, [&str; 4], usize, &str); 20] = [
-        ("Antiguo Testamento", "¿Cuántos días y noches llovió sobre la tierra durante el diluvio?", ["7 días", "40 días", "12 días", "100 días"], 1, "Génesis 7:12"),
-        ("Antiguo Testamento", "¿Con qué arma derrotó David al gigante Goliat?", ["Una espada", "Una lanza", "Una honda y una piedra", "Un arco"], 2, "1 Samuel 17:49-50"),
-        ("Antiguo Testamento", "¿Qué pidió el rey Salomón a Dios cuando Él le dijo que pidiera lo que quisiera?", ["Larga vida", "Riquezas", "Un corazón entendido (sabiduría)", "Victoria en la guerra"], 2, "1 Reyes 3:9"),
-        ("Antiguo Testamento", "¿Cuántos días estuvo Jonás en el vientre del gran pez?", ["1 día", "3 días y 3 noches", "7 días", "40 días"], 1, "Jonás 1:17"),
-        ("Antiguo Testamento", "¿En qué monte recibió Moisés las tablas de los Diez Mandamientos?", ["Monte Carmelo", "Monte Sinaí", "Monte de los Olivos", "Monte Ararat"], 1, "Éxodo 19:20; 31:18"),
-        ("Antiguo Testamento", "¿Qué señal puso Dios en las nubes como pacto de no volver a destruir la tierra con diluvio?", ["Una estrella", "Un arcoíris", "Una columna de fuego", "Una paloma"], 1, "Génesis 9:13"),
-        ("Antiguo Testamento", "¿Quién fue echado al foso de los leones por orar a Dios?", ["José", "Daniel", "Elías", "Jeremías"], 1, "Daniel 6:16"),
-        ("Antiguo Testamento", "¿Qué reina intercedió con valentía ante el rey Asuero para salvar al pueblo judío?", ["Rut", "Ester", "Débora", "Sara"], 1, "Ester 7:3"),
-        ("Nuevo Testamento", "¿En qué ciudad nació Jesús?", ["Nazaret", "Jerusalén", "Belén", "Capernaúm"], 2, "Mateo 2:1; Lucas 2:4-7"),
-        ("Nuevo Testamento", "¿Cuál fue la primera señal (milagro) que hizo Jesús en Caná de Galilea?", ["Multiplicar panes", "Convertir el agua en vino", "Caminar sobre el mar", "Sanar a un ciego"], 1, "Juan 2:1-11"),
-        ("Nuevo Testamento", "¿Con cuántos panes y peces alimentó Jesús a más de cinco mil personas?", ["2 panes y 5 peces", "5 panes y 2 peces", "7 panes y 3 peces", "12 panes y 2 peces"], 1, "Mateo 14:17-21"),
-        ("Nuevo Testamento", "¿Quién subió a un árbol sicómoro para poder ver a Jesús?", ["Bartimeo", "Zaqueo", "Nicodemo", "Lázaro"], 1, "Lucas 19:4"),
-        ("Nuevo Testamento", "¿A quién resucitó Jesús después de llevar cuatro días en el sepulcro?", ["Esteban", "Lázaro", "Jairo", "Pedro"], 1, "Juan 11:39-44"),
-        ("Nuevo Testamento", "¿Qué discípulo caminó brevemente sobre el agua hacia Jesús?", ["Juan", "Andrés", "Pedro", "Tomás"], 2, "Mateo 14:29"),
-        ("Nuevo Testamento", "¿En qué río fue bautizado Jesús por Juan el Bautista?", ["Río Éufrates", "Río Nilo", "Río Jordán", "Río Tigris"], 2, "Mateo 3:13"),
-        ("Nuevo Testamento", "¿Qué apóstol escribió la carta a los Filipenses donde dice 'Todo lo puedo en Cristo que me fortalece'?", ["Pedro", "Pablo", "Santiago", "Juan"], 1, "Filipenses 4:13"),
-        ("Parábolas", "En la parábola de la oveja perdida, ¿cuántas ovejas dejó el pastor en el desierto para buscar la perdida?", ["50", "99", "12", "70"], 1, "Lucas 15:4"),
-        ("Parábolas", "¿Sobre qué edificó su casa el hombre prudente según la enseñanza de Jesús?", ["Sobre la arena", "Sobre la roca", "Sobre el monte", "Sobre madera"], 1, "Mateo 7:24"),
-        ("Biblia General", "¿Cuál es el libro más largo de la Biblia en cantidad de capítulos (150)?", ["Génesis", "Isaías", "Salmos", "Proverbios"], 2, "Salmos 1-150"),
-        ("Biblia General", "¿Cuál es el mandamiento más grande según Jesús?", ["No hurtarás", "Amarás al Señor tu Dios con todo tu corazón", "Honrarás a tu padre y a tu madre", "Guardarás el día de reposo"], 1, "Mateo 22:37-38"),
-    ];
-
-    items
-        .iter()
-        .enumerate()
-        .map(|(i, (cat, q, opts, corr, reference))| TriviaQuestion {
-            id: format!("triv-{}", i + 1),
-            category: (*cat).to_string(),
-            question: (*q).to_string(),
-            options: [
-                opts[0].to_string(),
-                opts[1].to_string(),
-                opts[2].to_string(),
-                opts[3].to_string(),
-            ],
-            correct_index: *corr,
-            reference: (*reference).to_string(),
-        })
-        .collect()
+    serde_json::from_str(include_str!("trivia_es_150.json")).unwrap_or_default()
 }
 
 impl Default for TriviaState {
@@ -827,6 +790,7 @@ impl Default for TriviaState {
             questions: default_biblical_trivia_questions(),
             current_index: 0,
             reveal_answer: false,
+            selected_index: None,
             timer_seconds: 25,
             timer_running: false,
             timer_started_ms: 0,
@@ -880,36 +844,7 @@ pub struct WordDropState {
 }
 
 pub fn default_word_drop_bank() -> Vec<WordDropEntry> {
-    let items: [(&str, &str); 20] = [
-        ("ARCA DE NOE", "Embarcación construida por fe (Génesis 6)"),
-        ("ZARZA ARDIENTE", "Donde Dios llamó a Moisés (Éxodo 3)"),
-        ("BUEN SAMARITANO", "Parábola sobre amar al prójimo (Lucas 10)"),
-        ("ESTRELLA DE BELEN", "Guió a los sabios de oriente (Mateo 2)"),
-        ("HIJO PRODIGO", "Regresó a los brazos de su padre (Lucas 15)"),
-        ("REINA ESTER", "Intercedió con valentía por su pueblo"),
-        ("DAVID Y GOLIAT", "La fe venció al gigante (1 Samuel 17)"),
-        ("PANES Y PECES", "Milagro con cinco panes y dos peces"),
-        ("MONTE SINAI", "Donde Moisés recibió la ley de Dios"),
-        ("SEMILLA DE MOSTAZA", "Pequeña semilla comparada con la fe"),
-        ("OVEJA PERDIDA", "El pastor la buscó con gozo (Lucas 15)"),
-        ("CASA SOBRE LA ROCA", "Cimiento firme ante la tormenta"),
-        ("DANIEL EN EL FOSO", "Dios cerró la boca de los leones"),
-        ("CORONA DE GLORIA", "Promesa para los que perseveran fieles"),
-        ("ARPA DE DAVID", "Instrumento de alabanza en Israel"),
-        ("MAR ROJO", "Dios abrió camino en seco para Israel"),
-        ("PERLA PRECIOSA", "Vale más que todo lo que tenemos"),
-        ("AGUAS VIVAS", "Lo que Jesús ofreció junto al pozo"),
-        ("LAMPARA DE ACEITE", "Vírgenes prudentes listas para el Señor"),
-        ("GRAN COMISION", "Id y haced discípulos a todas las naciones"),
-    ];
-    items
-        .iter()
-        .map(|(w, h)| WordDropEntry {
-            word: (*w).to_string(),
-            hint: (*h).to_string(),
-            category: None,
-        })
-        .collect()
+    serde_json::from_str(include_str!("word_drop_es_300.json")).unwrap_or_default()
 }
 
 impl Default for WordDropState {

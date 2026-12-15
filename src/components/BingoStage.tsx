@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { BingoState } from "../types";
 import { playBallDropSound, speakAnnouncement } from "../utils/audio";
+import { useI18n } from "../i18n";
 
 interface BingoStageProps {
   bingo: BingoState;
@@ -26,6 +27,7 @@ export const BingoStage: React.FC<BingoStageProps> = ({
   shouldPlayAudio = false,
   volume = 0.8,
 }) => {
+  const { tr } = useI18n();
   const lastSpokenRef = useRef<number | null>(bingo.currentBall ?? null);
   const calledSet = new Set(bingo.calledNumbers);
   const maxNum = bingo.variant === "90" ? 90 : 75;
@@ -85,7 +87,7 @@ export const BingoStage: React.FC<BingoStageProps> = ({
               Bingo {bingo.variant} · {bingo.calledNumbers.length}/{maxNum}
             </p>
             <p className={`font-bold text-amber-300 ${isPreview ? "text-xs" : "text-lg"}`}>
-              Figura: {bingo.pattern}
+              {tr("Figura", "Pattern", "Padrão")}: {bingo.pattern}
             </p>
           </div>
         </div>

@@ -311,33 +311,87 @@ export const TombolaStage: React.FC<TombolaStageProps> = ({
 
     ctx.restore(); // end clip
 
-    // Outer metallic rim with rotating studs
+    // Outer metallic chrome-gold rim with LED chasing lights
+    const rimGrad = ctx.createLinearGradient(
+      cx - drumRadius,
+      cy - drumRadius,
+      cx + drumRadius,
+      cy + drumRadius
+    );
+    rimGrad.addColorStop(0, "#f8fafc");
+    rimGrad.addColorStop(0.28, "#94a3b8");
+    rimGrad.addColorStop(0.55, "#facc15");
+    rimGrad.addColorStop(0.82, "#475569");
+    rimGrad.addColorStop(1, "#e2e8f0");
+
+    // Subtle secondary glass rim highlight (lower right)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, drumRadius - 6, 0.25, 1.35);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = Math.max(2, minDim * 0.008);
+    ctx.stroke();
+    ctx.restore();
+
     ctx.beginPath();
     ctx.arc(cx, cy, drumRadius, 0, Math.PI * 2);
-    ctx.strokeStyle = "#cbd5e1";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = Math.max(9, minDim * 0.03);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, drumRadius, 0, Math.PI * 2);
+    ctx.strokeStyle = rimGrad;
     ctx.lineWidth = Math.max(4, minDim * 0.015);
     ctx.stroke();
 
-    for (let i = 0; i < 12; i++) {
-      const a = cageAngleRef.current + (i * Math.PI * 2) / 12;
+    const ledCount = 24;
+    const ledPhase = Math.floor(performance.now() / (spin.isSpinning ? 65 : 220));
+    for (let i = 0; i < ledCount; i++) {
+      const a = (i * Math.PI * 2) / ledCount;
       const sx = cx + Math.cos(a) * drumRadius;
       const sy = cy + Math.sin(a) * drumRadius;
+      const isLit = spin.isSpinning
+        ? (i + ledPhase) % 3 === 0
+        : (i + ledPhase) % 6 === 0;
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(sx, sy, Math.max(2, minDim * 0.008), 0, Math.PI * 2);
-      ctx.fillStyle = "#facc15";
+      ctx.arc(sx, sy, Math.max(2.2, minDim * (isLit ? 0.0095 : 0.0065)), 0, Math.PI * 2);
+      if (isLit) {
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = "#fef08a";
+      } else {
+        ctx.fillStyle = "rgba(250, 204, 21, 0.28)";
+      }
       ctx.fill();
+      ctx.restore();
     }
 
-    // Bottom extraction chute
-    const chuteW = Math.max(28, minDim * 0.1);
-    const chuteH = Math.max(24, minDim * 0.08);
-    ctx.fillStyle = "#334155";
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 2;
+    // Bottom illuminated extraction chute
+    const chuteW = Math.max(30, minDim * 0.11);
+    const chuteH = Math.max(26, minDim * 0.085);
+    const chuteGrad = ctx.createLinearGradient(cx - chuteW / 2, 0, cx + chuteW / 2, 0);
+    chuteGrad.addColorStop(0, "#1e293b");
+    chuteGrad.addColorStop(0.5, "#475569");
+    chuteGrad.addColorStop(1, "#1e293b");
+    ctx.fillStyle = chuteGrad;
+    ctx.strokeStyle = dropProgress > 0 ? "#facc15" : "#94a3b8";
+    ctx.lineWidth = dropProgress > 0 ? 2.5 : 1.8;
     ctx.beginPath();
-    ctx.roundRect(cx - chuteW / 2, cy + drumRadius - 4, chuteW, chuteH, 8);
+    ctx.roundRect(cx - chuteW / 2, cy + drumRadius - 5, chuteW, chuteH, 9);
     ctx.fill();
     ctx.stroke();
+
+    // Inner glow inside chute when winning ball exits
+    if (dropProgress > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(cx - chuteW / 2 + 4, cy + drumRadius, chuteW - 8, chuteH - 6, 6);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Center hub / logo if provided
     if (centerLogo) {

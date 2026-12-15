@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import confetti from "canvas-confetti";
 import { Trophy, Users } from "lucide-react";
 import { BracketState } from "../types";
+import { useI18n } from "../i18n";
 
 interface BracketStageProps {
   bracket: BracketState;
@@ -16,6 +17,7 @@ export const BracketStage: React.FC<BracketStageProps> = ({
   isProjector = false,
   confettiEnabled = true,
 }) => {
+  const { tr } = useI18n();
   const prevChampRef = useRef<string | null>(bracket.champion ?? null);
 
   useEffect(() => {
@@ -32,7 +34,9 @@ export const BracketStage: React.FC<BracketStageProps> = ({
       return (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-center text-slate-400">
           <Users className="h-10 w-10 text-indigo-400" />
-          <p className="text-sm font-semibold">Genera equipos aleatorios desde el panel izquierdo</p>
+          <p className="text-sm font-semibold">
+            {tr("Genera equipos aleatorios desde el panel izquierdo", "Generate random teams from the left panel", "Gere equipes aleatórias no painel à esquerda")}
+          </p>
         </div>
       );
     }
@@ -40,7 +44,7 @@ export const BracketStage: React.FC<BracketStageProps> = ({
     return (
       <div className="flex h-full w-full flex-col gap-3 overflow-y-auto p-3">
         <div className="text-center text-xs font-bold tracking-wider text-slate-400 uppercase">
-          Equipos Formados ({bracket.teams.length})
+          {tr("Equipos Formados", "Teams", "Equipes Formadas")} ({bracket.teams.length})
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {bracket.teams.map((team) => (
@@ -82,7 +86,9 @@ export const BracketStage: React.FC<BracketStageProps> = ({
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-center text-slate-400">
         <Trophy className="h-10 w-10 text-amber-400" />
-        <p className="text-sm font-semibold">Genera una llave de torneo desde el panel izquierdo</p>
+        <p className="text-sm font-semibold">
+          {tr("Genera una llave de torneo desde el panel izquierdo", "Generate a tournament bracket from the left panel", "Gere a chave do torneio no painel à esquerda")}
+        </p>
       </div>
     );
   }
@@ -98,7 +104,7 @@ export const BracketStage: React.FC<BracketStageProps> = ({
       {bracket.champion && (
         <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-amber-400/20 px-4 py-1.5 text-sm font-black text-amber-300 ring-1 ring-amber-400/40">
           <Trophy className="h-4 w-4" />
-          Campeón: {bracket.champion}
+          {tr("Campeón", "Champion", "Campeão")}: {bracket.champion}
         </div>
       )}
 
@@ -106,7 +112,7 @@ export const BracketStage: React.FC<BracketStageProps> = ({
         {rounds.map((roundMatches, rIdx) => (
           <div key={rIdx} className="flex min-w-[140px] flex-1 flex-col justify-around gap-2">
             <div className="text-center text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-              {rIdx === bracket.totalRounds - 1 ? "Final" : `Ronda ${rIdx + 1}`}
+              {rIdx === bracket.totalRounds - 1 ? "Final" : `${tr("Ronda", "Round", "Rodada")} ${rIdx + 1}`}
             </div>
             {roundMatches.map((m) => (
               <div
