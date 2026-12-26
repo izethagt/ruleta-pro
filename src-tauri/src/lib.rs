@@ -14,7 +14,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager};
+#[cfg(desktop)]
+use tauri::{PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -712,40 +714,48 @@ fn dismiss_winner(
 
 #[tauri::command]
 async fn list_monitors(app: AppHandle) -> Result<Vec<MonitorInfo>, String> {
-    let main_win = app
-        .get_webview_window("main")
-        .ok_or_else(|| "Ventana principal no encontrada.".to_string())?;
-    let monitors = main_win.available_monitors().map_err(|e| e.to_string())?;
-    let primary = main_win.primary_monitor().map_err(|e| e.to_string())?;
+    #[cfg(desktop)]
+    {
+        let main_win = app
+            .get_webview_window("main")
+            .ok_or_else(|| "Ventana principal no encontrada.".to_string())?;
+        let monitors = main_win.available_monitors().map_err(|e| e.to_string())?;
+        let primary = main_win.primary_monitor().map_err(|e| e.to_string())?;
 
-    let primary_pos = primary.as_ref().map(|m| (m.position().x, m.position().y));
+        let primary_pos = primary.as_ref().map(|m| (m.position().x, m.position().y));
 
-    let list = monitors
-        .into_iter()
-        .enumerate()
-        .map(|(index, m)| {
-            let pos = m.position();
-            let size = m.size();
-            let is_primary = primary_pos
-                .map(|(px, py)| px == pos.x && py == pos.y)
-                .unwrap_or(index == 0);
-            MonitorInfo {
-                index,
-                name: m
-                    .name()
-                    .cloned()
-                    .unwrap_or_else(|| format!("Pantalla {}", index + 1)),
-                width: size.width,
-                height: size.height,
-                x: pos.x,
-                y: pos.y,
-                scale_factor: m.scale_factor(),
-                is_primary,
-            }
-        })
-        .collect();
+        let list = monitors
+            .into_iter()
+            .enumerate()
+            .map(|(index, m)| {
+                let pos = m.position();
+                let size = m.size();
+                let is_primary = primary_pos
+                    .map(|(px, py)| px == pos.x && py == pos.y)
+                    .unwrap_or(index == 0);
+                MonitorInfo {
+                    index,
+                    name: m
+                        .name()
+                        .cloned()
+                        .unwrap_or_else(|| format!("Pantalla {}", index + 1)),
+                    width: size.width,
+                    height: size.height,
+                    x: pos.x,
+                    y: pos.y,
+                    scale_factor: m.scale_factor(),
+                    is_primary,
+                }
+            })
+            .collect();
 
-    Ok(list)
+        Ok(list)
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Ok(Vec::new())
+    }
 }
 
 #[tauri::command]
@@ -755,95 +765,103 @@ async fn open_projector(
     monitor_index: Option<usize>,
     fullscreen: bool,
 ) -> Result<AppState, String> {
-    let main_win = app
-        .get_webview_window("main")
-        .ok_or_else(|| "Ventana principal no encontrada.".to_string())?;
-    let monitors = main_win.available_monitors().map_err(|e| e.to_string())?;
+    #[cfg(desktop)]
+    {
+        let main_win = app
+            .get_webview_window("main")
+            .ok_or_else(|| "Ventana principal no encontrada.".to_string())?;
+        let monitors = main_win.available_monitors().map_err(|e| e.to_string())?;
 
-    let target_monitor = monitor_index
-        .and_then(|idx| monitors.get(idx))
-        .or_else(|| {
-            if monitors.len() > 1 {
-                monitors.get(1)
-            } else {
-                monitors.first()
-            }
-        });
+        let target_monitor = monitor_index
+            .and_then(|idx| monitors.get(idx))
+            .or_else(|| {
+                if monitors.len() > 1 {
+                    monitors.get(1)
+                } else {
+                    monitors.first()
+                }
+            });
 
-    if let Some(existing) = app.get_webview_window("projector") {
-        if let Some(m) = target_monitor {
-            let pos = m.position();
-            if fullscreen {
-                let _ = existing.set_fullscreen(false);
-                let _ = existing.set_position(PhysicalPosition::new(pos.x, pos.y));
-                let _ = existing.set_fullscreen(true);
-            } else {
-                let _ = existing.set_fullscreen(false);
-                let _ = existing.set_position(PhysicalPosition::new(pos.x + 60, pos.y + 60));
-            }
-        }
-        let _ = existing.set_focus();
-    } else {
-        let mut builder = WebviewWindowBuilder::new(
-            &app,
-            "projector",
-            WebviewUrl::App("index.html?view=projector".into()),
-        )
-        .title("Ruleta Pro — Proyector")
-        .inner_size(960.0, 720.0)
-        .resizable(true);
-
-        if let Some(m) = target_monitor {
-            let pos = m.position();
-            let scale = m.scale_factor();
-            let lx = (pos.x as f64) / scale;
-            let ly = (pos.y as f64) / scale;
-            if fullscreen {
-                builder = builder.position(lx, ly);
-            } else {
-                builder = builder.position(lx + 40.0, ly + 40.0);
-            }
-        }
-
-        let projector_win = builder.build().map_err(|e| e.to_string())?;
-        if fullscreen {
+        if let Some(existing) = app.get_webview_window("projector") {
             if let Some(m) = target_monitor {
                 let pos = m.position();
-                let _ = projector_win.set_position(PhysicalPosition::new(pos.x, pos.y));
-                let _ = projector_win.set_fullscreen(true);
-            } else {
-                let _ = projector_win.set_fullscreen(true);
-            }
-        }
-
-        let app_handle = app.clone();
-        projector_win.on_window_event(move |event| {
-            if let WindowEvent::Destroyed = event {
-                let snapshot = {
-                    let st = app_handle.state::<Mutex<AppState>>();
-                    let result = match st.lock() {
-                        Ok(mut data) => {
-                            data.projector_open = false;
-                            Some(data.clone())
-                        }
-                        Err(_) => None,
-                    };
-                    result
-                };
-                if let Some(snap) = snapshot {
-                    broadcast_state(&app_handle, &snap);
+                if fullscreen {
+                    let _ = existing.set_fullscreen(false);
+                    let _ = existing.set_position(PhysicalPosition::new(pos.x, pos.y));
+                    let _ = existing.set_fullscreen(true);
+                } else {
+                    let _ = existing.set_fullscreen(false);
+                    let _ = existing.set_position(PhysicalPosition::new(pos.x + 60, pos.y + 60));
                 }
             }
-        });
-    }
+            let _ = existing.set_focus();
+        } else {
+            let mut builder = WebviewWindowBuilder::new(
+                &app,
+                "projector",
+                WebviewUrl::App("index.html?view=projector".into()),
+            )
+            .title("Ruleta Pro — Proyector")
+            .inner_size(960.0, 720.0)
+            .resizable(true);
 
-    let snapshot = {
-        let mut data = state.lock().map_err(|e| e.to_string())?;
-        data.projector_open = true;
-        data.clone()
-    };
-    broadcast_state(&app, &snapshot);
-    Ok(snapshot)
+            if let Some(m) = target_monitor {
+                let pos = m.position();
+                let scale = m.scale_factor();
+                let lx = (pos.x as f64) / scale;
+                let ly = (pos.y as f64) / scale;
+                if fullscreen {
+                    builder = builder.position(lx, ly);
+                } else {
+                    builder = builder.position(lx + 40.0, ly + 40.0);
+                }
+            }
+
+            let projector_win = builder.build().map_err(|e| e.to_string())?;
+            if fullscreen {
+                if let Some(m) = target_monitor {
+                    let pos = m.position();
+                    let _ = projector_win.set_position(PhysicalPosition::new(pos.x, pos.y));
+                    let _ = projector_win.set_fullscreen(true);
+                } else {
+                    let _ = projector_win.set_fullscreen(true);
+                }
+            }
+
+            let app_handle = app.clone();
+            projector_win.on_window_event(move |event| {
+                if let WindowEvent::Destroyed = event {
+                    let snapshot = {
+                        let st = app_handle.state::<Mutex<AppState>>();
+                        let result = match st.lock() {
+                            Ok(mut data) => {
+                                data.projector_open = false;
+                                Some(data.clone())
+                            }
+                            Err(_) => None,
+                        };
+                        result
+                    };
+                    if let Some(snap) = snapshot {
+                        broadcast_state(&app_handle, &snap);
+                    }
+                }
+            });
+        }
+
+        let snapshot = {
+            let mut data = state.lock().map_err(|e| e.to_string())?;
+            data.projector_open = true;
+            data.clone()
+        };
+        broadcast_state(&app, &snapshot);
+        Ok(snapshot)
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = (app, state, monitor_index, fullscreen);
+        Err("El proyector externo solo está disponible en escritorio.".to_string())
+    }
 }
 
 #[tauri::command]
@@ -851,6 +869,7 @@ async fn close_projector(
     app: AppHandle,
     state: tauri::State<'_, Mutex<AppState>>,
 ) -> Result<AppState, String> {
+    #[cfg(desktop)]
     if let Some(win) = app.get_webview_window("projector") {
         let _ = win.close();
     }
@@ -868,9 +887,12 @@ async fn toggle_projector_fullscreen(
     app: AppHandle,
     fullscreen: bool,
 ) -> Result<(), String> {
+    #[cfg(desktop)]
     if let Some(win) = app.get_webview_window("projector") {
         win.set_fullscreen(fullscreen).map_err(|e| e.to_string())?;
     }
+    #[cfg(not(desktop))]
+    let _ = (app, fullscreen);
     Ok(())
 }
 
@@ -1714,6 +1736,7 @@ pub fn run() {
             let loaded = load_persisted_state(app.handle());
             app.manage(Mutex::new(loaded));
 
+            #[cfg(desktop)]
             if let Some(main_win) = app.get_webview_window("main") {
                 let app_handle = app.handle().clone();
                 main_win.on_window_event(move |event| {

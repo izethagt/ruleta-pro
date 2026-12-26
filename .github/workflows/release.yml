@@ -1,4 +1,4 @@
-name: Release Multi-OS (Windows, macOS, Linux)
+name: Release Multi-OS (Windows, macOS, Linux, Android)
 
 on:
   push:
@@ -62,7 +62,100 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Ruleta Pro v__VERSION__"
-          releaseBody: "Instaladores oficiales para Windows, macOS (Apple Silicon e Intel) y Linux."
+          releaseBody: "Instaladores oficiales para Windows, macOS (Apple Silicon e Intel), Linux y Android (.apk)."
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+  build-android:
+    needs: publish-tauri
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install Rust stable with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: "aarch64-linux-android,armv7-linux-androideabi"
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Configure Android SDK and NDK
+        run: |
+          ANDROID_SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_SDK" >> $GITHUB_ENV
+          if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ] && [ -d "$ANDROID_NDK_LATEST_HOME" ]; then
+            echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> $GITHUB_ENV
+          else
+            NDK_DIR=$(find "$ANDROID_SDK/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -z "$NDK_DIR" ]; then
+              yes | "$ANDROID_SDK/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264"
+              NDK_DIR="$ANDROID_SDK/ndk/26.3.11579264"
+            fi
+            echo "NDK_HOME=$NDK_DIR" >> $GITHUB_ENV
+          fi
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Initialize Tauri Android project
+        run: npx tauri android init --ci
+
+      - name: Build Android APK (arm64)
+        run: npx tauri android build --apk --target aarch64
+
+      - name: Sign Android APK and prepare asset
+        id: ver
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$UNSIGNED_APK" ]; then
+            echo "No APK found!" >&2
+            exit 1
+          fi
+          keytool -genkeypair -v \
+            -keystore release-temp.keystore \
+            -alias ruletapro \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass ruletapro123 -keypass ruletapro123 \
+            -dname "CN=Ruleta Pro, O=JVillatoro, C=GT"
+          BUILD_TOOLS=$(find "${ANDROID_HOME}/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)
+          OUT_APK="Ruleta-Pro-android-arm64.apk"
+          if echo "$UNSIGNED_APK" | grep -q "unsigned"; then
+            "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" aligned.apk
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks release-temp.keystore \
+              --ks-pass pass:ruletapro123 \
+              --key-pass pass:ruletapro123 \
+              --out "$OUT_APK" \
+              aligned.apk
+          else
+            cp "$UNSIGNED_APK" "$OUT_APK"
+          fi
+          rm -f release-temp.keystore aligned.apk
+          ls -lh "$OUT_APK"
+
+      - name: Upload Android APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          files: Ruleta-Pro-android-arm64.apk

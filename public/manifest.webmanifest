@@ -1,0 +1,25 @@
+{
+  "name": "Ruleta Pro",
+  "short_name": "Ruleta Pro",
+  "description": "Suite gratuita de sorteos, Tómbola 3D, Rifa, Bingo, Lotería Bíblica, Trivia y Pastelazo para iglesias y equipos.",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

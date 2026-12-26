@@ -12,7 +12,7 @@ export const es = {
     "Esta herramienta ha sido creada y distribuida libremente para apoyar las actividades y convivencia de nuestras iglesias y congregaciones.",
   aboutInvite:
     "¿Tienes comentarios, sugerencias de nuevos juegos o simplemente quieres contarnos cómo la están usando en tu iglesia o grupo? ¡Nos encantaría escucharte!",
-  aboutBadge: "100% Gratuito • v0.1.3 • por JVillatoro",
+  aboutBadge: "100% Gratuito • v0.1.4 • por JVillatoro",
   aboutBtn: "Acerca de",
   madeBy: "Hecho por JVillatoro",
   copyShareLink: "Copiar enlace de Ruleta Pro para compartir",
@@ -28,12 +28,13 @@ export const es = {
   downloadWin: "Descargar para Windows (.exe)",
   downloadMac: "Descargar para macOS (.dmg)",
   downloadLinux: "Descargar para Linux",
+  downloadAndroid: "Descargar APK para Android",
   landingTip:
-    "¿Usarás doble pantalla o proyector sin internet? Descarga la app de escritorio. ¿Quieres probarlo o jugar ya mismo? Ábrelo directo en el navegador.",
+    "¿Usarás doble pantalla o proyector sin internet? Descarga la app de escritorio. ¿Desde el celular? Instálala como app web (PWA) en iPhone/Android o descarga el APK de Android.",
   featuresTitle: "Todo lo que necesitas para tus reuniones y eventos",
   downloadsTitle: "Descargas Oficiales",
   downloadsSubtitle:
-    "Instaladores nativos para Windows, macOS (Apple Silicon e Intel) y Linux, compilados automáticamente desde el repositorio oficial.",
+    "Instaladores nativos para Windows, macOS (Apple Silicon e Intel), Linux y Android (.apk), compilados automáticamente desde el repositorio oficial.",
   viewOnGithub: "Ver en GitHub Releases",
   feature1Title: "Modo Presentador + Proyector",
   feature1Desc:

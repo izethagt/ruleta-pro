@@ -32,6 +32,8 @@ import {
   Droplets,
   GitBranch,
   Heart,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import {
   AppState,
@@ -93,6 +95,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
   const [newEntryName, setNewEntryName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showAbout, setShowAbout] = useState(false);
+  const [mobileSection, setMobileSection] = useState<"stage" | "control" | "history">("stage");
+  const [mobileFullscreen, setMobileFullscreen] = useState(false);
 
   const angleRef = useRef<number>(spin.currentAngle);
   const lastModalSpinIdRef = useRef<number>(0);
@@ -364,27 +368,27 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <div className="flex min-h-dvh w-screen flex-col bg-slate-950 pb-20 text-slate-100 lg:h-screen lg:overflow-hidden lg:pb-0">
       {/* Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/90 px-4 py-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow">
-            <Sparkles className="h-5 w-5" />
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3 py-2 lg:gap-3 lg:px-4 lg:py-3">
+        <div className="flex items-center gap-2.5 lg:gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-white shadow lg:h-9 lg:w-9">
+            <Sparkles className="h-4 w-4 lg:h-5 lg:w-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold leading-tight text-white">
-              Ruleta Pro · {t.presenterPanel}
+            <h1 className="text-sm font-bold leading-tight text-white lg:text-base">
+              Ruleta Pro <span className="hidden sm:inline">· {t.presenterPanel}</span>
             </h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-[11px] text-slate-400 lg:text-xs">
               {activeCount} {t.activeOf} {entries.length} · {t.roundLabel} #{roundCounter}
             </p>
           </div>
         </div>
 
-        {/* Projector Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Projector & Quick Controls */}
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
           {/* Draw Mode Switcher */}
-          <div className="flex flex-wrap items-center rounded-xl border border-slate-700 bg-slate-800/80 p-1">
+          <div className="no-scrollbar flex max-w-full flex-nowrap items-center overflow-x-auto rounded-xl border border-slate-700 bg-slate-800/80 p-1 lg:flex-wrap lg:overflow-visible">
             {(
               [
                 { id: "wheel", label: t.modeWheel, icon: Disc },
@@ -407,7 +411,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
                     void pushSettings({ drawMode: mode.id });
                   }}
                   disabled={spin.isSpinning}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition lg:px-2 lg:py-1 ${
                     active
                       ? "bg-indigo-600 text-white shadow"
                       : "text-slate-300 hover:text-white"
@@ -420,7 +424,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1.5">
+          <div className="hidden items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 lg:flex">
             <Monitor className="h-4 w-4 text-slate-400" />
             <select
               value={selectedMonitorIdx}
@@ -446,7 +450,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
             <>
               <button
                 onClick={() => handleOpenProjector(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-sky-500"
+                className="hidden items-center gap-1.5 rounded-xl bg-sky-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-sky-500 lg:inline-flex"
               >
                 <Tv className="h-4 w-4" />
                 {t.projectFullscreen}
@@ -454,7 +458,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
               <button
                 onClick={() => handleOpenProjector(false)}
                 title="Ideal para probar en una sola pantalla durante desarrollo"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                className="hidden items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700 lg:inline-flex"
               >
                 {t.openWindow}
               </button>
@@ -462,7 +466,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           ) : (
             <button
               onClick={handleCloseProjector}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600/90 px-3 py-2 text-xs font-semibold text-white transition hover:bg-rose-500"
+              className="hidden items-center gap-1.5 rounded-xl bg-rose-600/90 px-3 py-2 text-xs font-semibold text-white transition hover:bg-rose-500 lg:inline-flex"
             >
               <X className="h-4 w-4" />
               {t.closeProjector}
@@ -520,7 +524,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           <button
             onClick={handleToggleCurtain}
             title="Atajo: tecla B"
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+            className={`hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition lg:inline-flex ${
               curtainMode
                 ? "bg-amber-500 text-slate-950 hover:bg-amber-400"
                 : "border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
@@ -609,29 +613,58 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
       )}
 
       {/* Main Content */}
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-12 lg:gap-4 lg:p-4">
         {/* Right: Live Preview + History */}
-        <section className="flex min-h-0 flex-col gap-4 lg:order-2 lg:col-span-5">
-          <div className="relative flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-            <div className="mb-2 flex items-center justify-between">
+        <section
+          className={`flex min-h-0 flex-col gap-3 lg:order-2 lg:col-span-5 lg:flex lg:gap-4 ${
+            mobileSection === "control" ? "hidden" : "flex"
+          }`}
+        >
+          <div
+            className={`${
+              mobileFullscreen
+                ? "fixed inset-0 z-50 flex flex-col bg-slate-950 p-3"
+                : "relative flex min-h-[380px] flex-1 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:min-h-[440px] lg:min-h-0 lg:p-4"
+            } ${mobileSection === "stage" || mobileFullscreen ? "flex" : "hidden lg:flex"}`}
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                 {t.projectorPreview}
               </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                  curtainMode
-                    ? "bg-amber-500/20 text-amber-300"
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline-flex ${
+                    curtainMode
+                      ? "bg-amber-500/20 text-amber-300"
+                      : projectorOpen
+                      ? "bg-emerald-500/20 text-emerald-300"
+                      : "bg-slate-800 text-slate-400"
+                  }`}
+                >
+                  {curtainMode
+                    ? t.curtainOn
                     : projectorOpen
-                    ? "bg-emerald-500/20 text-emerald-300"
-                    : "bg-slate-800 text-slate-400"
-                }`}
-              >
-                {curtainMode
-                  ? t.curtainOn
-                  : projectorOpen
-                  ? t.projectorOpen
-                  : t.projectorClosed}
-              </span>
+                    ? t.projectorOpen
+                    : t.projectorClosed}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileFullscreen((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 lg:hidden"
+                  title={mobileFullscreen ? tr("Salir de pantalla completa", "Exit fullscreen", "Sair da tela cheia") : tr("Pantalla completa", "Fullscreen", "Tela cheia")}
+                >
+                  {mobileFullscreen ? (
+                    <Minimize2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {mobileFullscreen
+                      ? tr("Salir", "Exit", "Sair")
+                      : tr("Pantalla", "Full", "Cheia")}
+                  </span>
+                </button>
+              </div>
             </div>
 
             <div className="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -739,7 +772,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
           </div>
 
           {/* History (adapts to active mode) */}
-          <div className="flex h-56 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div
+            className={`min-h-[360px] flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4 lg:flex lg:h-56 lg:min-h-0 ${
+              mobileSection === "history" ? "flex flex-1" : "hidden lg:flex"
+            }`}
+          >
             {settings.drawMode === "raffle" ? (
               <>
                 <div className="mb-2 flex items-center justify-between">
@@ -944,11 +981,15 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
         </section>
 
         {/* Left: Tabs (Participants, Appearance, Rules & Audio) */}
-        <section className="flex min-h-0 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 lg:order-1 lg:col-span-7">
-          <div className="flex border-b border-slate-800 px-4 pt-3">
+        <section
+          className={`min-h-0 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 lg:order-1 lg:col-span-7 lg:flex ${
+            mobileSection === "control" ? "flex flex-1" : "hidden lg:flex"
+          }`}
+        >
+          <div className="no-scrollbar flex flex-nowrap overflow-x-auto border-b border-slate-800 px-3 pt-2 lg:px-4 lg:pt-3">
             <button
               onClick={() => setActiveTab("participants")}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition lg:px-4 ${
                 activeTab === "participants"
                   ? "border-indigo-500 text-white"
                   : "border-transparent text-slate-400 hover:text-slate-200"
@@ -971,7 +1012,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
             </button>
             <button
               onClick={() => setActiveTab("appearance")}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition lg:px-4 ${
                 activeTab === "appearance"
                   ? "border-indigo-500 text-white"
                   : "border-transparent text-slate-400 hover:text-slate-200"
@@ -982,7 +1023,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
             </button>
             <button
               onClick={() => setActiveTab("rules")}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition lg:px-4 ${
                 activeTab === "rules"
                   ? "border-indigo-500 text-white"
                   : "border-transparent text-slate-400 hover:text-slate-200"
@@ -1857,7 +1898,44 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({ state }) => {
 
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
 
-      <footer className="border-t border-slate-800/80 bg-slate-950/80 px-5 py-2 text-center text-[11px] text-slate-400">
+      {/* Mobile Bottom Navigation */}
+      <nav
+        className="safe-pb fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-slate-800 bg-slate-900/95 px-2 pt-2 backdrop-blur lg:hidden"
+        aria-label="Mobile navigation"
+      >
+        <button
+          type="button"
+          onClick={() => setMobileSection("stage")}
+          className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition ${
+            mobileSection === "stage" ? "bg-indigo-600/20 text-indigo-300" : "text-slate-400"
+          }`}
+        >
+          <Tv className="h-5 w-5" />
+          <span>{tr("Escenario", "Stage", "Palco")}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileSection("control")}
+          className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition ${
+            mobileSection === "control" ? "bg-indigo-600/20 text-indigo-300" : "text-slate-400"
+          }`}
+        >
+          <Sliders className="h-5 w-5" />
+          <span>{tr("Control", "Controls", "Controle")}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileSection("history")}
+          className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition ${
+            mobileSection === "history" ? "bg-indigo-600/20 text-indigo-300" : "text-slate-400"
+          }`}
+        >
+          <History className="h-5 w-5" />
+          <span>{tr("Historial", "History", "Histórico")}</span>
+        </button>
+      </nav>
+
+      <footer className="hidden border-t border-slate-800/80 bg-slate-950/80 px-5 py-2 text-center text-[11px] text-slate-400 lg:block">
         {t.shortVerse}
         <span className="mx-2 text-slate-600">•</span>
         <button

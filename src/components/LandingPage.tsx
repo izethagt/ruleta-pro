@@ -3,6 +3,7 @@ import {
   Download,
   Globe,
   Monitor,
+  Smartphone,
   Sparkles,
   Tv,
   Users,
@@ -28,14 +29,15 @@ interface LatestRelease {
   assets: ReleaseAsset[];
 }
 
-type DetectedOS = "windows" | "mac" | "linux" | "other";
+type DetectedOS = "windows" | "mac" | "linux" | "android" | "other";
 
 function detectClientOS(): DetectedOS {
   if (typeof navigator === "undefined") return "other";
   const ua = navigator.userAgent.toLowerCase();
+  if (ua.includes("android")) return "android";
   if (ua.includes("win")) return "windows";
   if (ua.includes("mac")) return "mac";
-  if (ua.includes("linux") && !ua.includes("android")) return "linux";
+  if (ua.includes("linux")) return "linux";
   return "other";
 }
 
@@ -78,8 +80,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
   const macIntel = assets.find((a) => /x64.*\.dmg$/i.test(a.name) || /x86_64.*\.dmg$/i.test(a.name));
   const linuxAppImage = assets.find((a) => /\.AppImage$/i.test(a.name));
   const linuxDeb = assets.find((a) => /\.deb$/i.test(a.name));
+  const androidApk = assets.find((a) => /\.apk$/i.test(a.name));
 
   const primaryDownload = (() => {
+    if (clientOS === "android" && androidApk) {
+      return { label: t.downloadAndroid, url: androidApk.browser_download_url };
+    }
     if (clientOS === "windows" && (winSetup || winMsi)) {
       return { label: t.downloadWin, url: (winSetup || winMsi)!.browser_download_url };
     }
@@ -111,7 +117,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
           <div className="flex flex-col items-center text-center">
             <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-xs font-semibold text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" />
-              {t.landingBadge} • {release?.tag_name || "v0.1.3"}
+              {t.landingBadge} • {release?.tag_name || "v0.1.4"}
             </span>
 
             <h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
@@ -175,12 +181,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
           <div className="flex flex-col items-center text-center">
             <Monitor className="h-8 w-8 text-indigo-400" />
             <h2 className="mt-3 text-2xl font-bold text-white">
-              {t.downloadsTitle} ({release?.tag_name || "v0.1.3"})
+              {t.downloadsTitle} ({release?.tag_name || "v0.1.4"})
             </h2>
             <p className="mt-2 max-w-xl text-sm text-slate-400">{t.downloadsSubtitle}</p>
           </div>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
               <h3 className="text-base font-bold text-white">Windows (64-bit)</h3>
               <p className="mt-1 text-xs text-slate-400">Windows 10 / 11</p>
@@ -279,6 +285,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLaunchWebApp }) => {
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                  >
+                    {t.viewOnGithub} <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-500/30 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2">
+                <Smartphone className="h-4 w-4 text-emerald-400" />
+                <h3 className="text-base font-bold text-white">Android</h3>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">APK instalable (arm64)</p>
+              <div className="mt-4 flex flex-col gap-2">
+                {androidApk ? (
+                  <a
+                    href={androidApk.browser_download_url}
+                    className="flex items-center justify-between rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                  >
+                    <span>.apk</span>
+                    <span className="opacity-80">{formatMB(androidApk.size)}</span>
+                  </a>
+                ) : (
+                  <a
+                    href={RELEASES_PAGE}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/25"
                   >
                     {t.viewOnGithub} <ExternalLink className="h-3.5 w-3.5" />
                   </a>

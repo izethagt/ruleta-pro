@@ -1,12 +1,12 @@
-# Ruleta Pro (`v0.1.3`)
+# Ruleta Pro (`v0.1.4`)
 
 > *«¡Den tan gratuitamente como han recibido! Trabajen de buena gana en todo lo que hagan, como si fuera para el Señor y no para la gente.»*  
 > — **Mateo 10:8; Colosenses 3:23 (NTV)**
 
-**Ruleta Pro** es una suite **100% gratuita y sin fines de lucro** creada por **JVillatoro** para iglesias, ministerios juveniles, escuelas dominicales, células y equipos cristianos. Funciona tanto en **computadora de escritorio (Windows, macOS y Linux)** como **directamente en el navegador web**.
+**Ruleta Pro** es una suite **100% gratuita y sin fines de lucro** creada por **JVillatoro** para iglesias, ministerios juveniles, escuelas dominicales, células y equipos cristianos. Funciona tanto en **computadora de escritorio (Windows, macOS y Linux)**, **teléfonos Android (`.apk`)** como **directamente en el navegador web (instalable como PWA en iPhone y Android)**.
 
-- **Usar en el navegador (sin instalar):** https://izethagt.github.io/ruleta-pro/
-- **Descargar instaladores oficiales (Windows, macOS, Linux):** https://github.com/izethagt/ruleta-pro/releases
+- **Usar en el navegador / instalar PWA (sin tienda):** https://izethagt.github.io/ruleta-pro/
+- **Descargar instaladores oficiales (Windows, macOS, Linux, Android `.apk`):** https://github.com/izethagt/ruleta-pro/releases
 - **Comentarios, sugerencias o testimonios:** `juenvigu@gmail.com` · [GitHub Issues](https://github.com/izethagt/ruleta-pro/issues)
 
 ---

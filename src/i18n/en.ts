@@ -14,7 +14,7 @@ export const en: TranslationDict = {
     "This tool has been created and freely shared to support the activities and fellowship of our churches and congregations.",
   aboutInvite:
     "Do you have comments, suggestions for new games, or want to share how your church or group is using it? We would love to hear from you!",
-  aboutBadge: "100% Free • v0.1.3 • by JVillatoro",
+  aboutBadge: "100% Free • v0.1.4 • by JVillatoro",
   aboutBtn: "About",
   madeBy: "Made by JVillatoro",
   copyShareLink: "Copy Ruleta Pro link to share",
@@ -30,12 +30,13 @@ export const en: TranslationDict = {
   downloadWin: "Download for Windows (.exe)",
   downloadMac: "Download for macOS (.dmg)",
   downloadLinux: "Download for Linux",
+  downloadAndroid: "Download Android APK",
   landingTip:
-    "Need automatic dual-screen projector or offline mode? Download the desktop app. Want to try or play right now? Open it in your browser.",
+    "Need automatic dual-screen projector or offline mode? Download the desktop app. On your phone? Install it as a web app (PWA) on iPhone/Android or download the Android APK.",
   featuresTitle: "Everything you need for your gatherings and events",
   downloadsTitle: "Official Downloads",
   downloadsSubtitle:
-    "Native installers for Windows, macOS (Apple Silicon & Intel), and Linux, automatically built from the official repository.",
+    "Native installers for Windows, macOS (Apple Silicon & Intel), Linux, and Android (.apk), automatically built from the official repository.",
   viewOnGithub: "View on GitHub Releases",
   feature1Title: "Presenter + Projector Mode",
   feature1Desc:
